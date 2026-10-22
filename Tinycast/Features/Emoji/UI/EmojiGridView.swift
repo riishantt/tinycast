@@ -10,6 +10,9 @@ struct EmojiGridSection: Identifiable {
 }
 
 enum EmojiGrid {
+    /// The leading cells ⌘1…⌘9 paste; ⌘0 stays Actual Size.
+    static let slotCount = 9
+
     /// Ranked results while searching, otherwise pinned, frequent and catalog sections in order.
     @MainActor
     static func sections(
@@ -214,6 +217,7 @@ private struct EmojiSectionHeader: View {
 /// One grid row, owning all interaction for its cells. See docs/features/emoji.md#rendering.
 private struct EmojiGridRowView: View {
     @Environment(\.metrics) private var metrics
+    @Environment(PaletteState.self) private var palette
     let row: EmojiGridRow
     let selection: Int
     let tone: EmojiSkinTone
@@ -241,6 +245,7 @@ private struct EmojiGridRowView: View {
                         glyph: row[column].display(tone: tone),
                         selected: row.start + column == selection,
                         hovered: column == hoveredColumn,
+                        slot: slot(at: row.start + column),
                         size: cellSize
                     )
                 } else {
@@ -255,6 +260,12 @@ private struct EmojiGridRowView: View {
             onSelect: { onSelect(row.start + $0) }, onActivate: { _ in onActivate() },
             onActions: { onActions(row.start + $0) })
     }
+
+    /// Checks the index first, so only the leading row observes ⌘ being held.
+    private func slot(at index: Int) -> Character? {
+        guard index < EmojiGrid.slotCount, palette.commandHeld else { return nil }
+        return FavoriteSlots.digit(at: index)
+    }
 }
 
 /// Pure content: no gestures, overlays or hover tracking. See docs/features/emoji.md#rendering.
@@ -263,6 +274,8 @@ private struct EmojiCell: View {
     let glyph: String
     let selected: Bool
     let hovered: Bool
+    /// This cell's ⌘-digit, shown only while ⌘ is held.
+    let slot: Character?
     let size: CGFloat
 
     private var fill: Color {
@@ -300,6 +313,11 @@ private struct EmojiCell: View {
                         .strokeBorder(Theme.Colors.emojiInnerBorder, lineWidth: 1)
                 }
                 .transition(.opacity)
+            }
+            if let slot {
+                KeyCapChip(text: String(slot), scale: .compact)
+                    .padding(metrics.spacing.xs)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
         }
         .frame(width: size, height: size)
