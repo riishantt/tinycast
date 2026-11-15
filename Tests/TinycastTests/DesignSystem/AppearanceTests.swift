@@ -21,7 +21,6 @@ struct AppearanceTests {
     nonisolated static let colors = Theme.Colors.self
 
     nonisolated static let darkLiterals = [
-        DarkLiteral(testDescription: "panelScrim", color: colors.panelScrim, shipped: .black.opacity(0.4)),
         DarkLiteral(
             testDescription: "dialogDimming", color: colors.dialogDimming, shipped: .black.opacity(0.34)),
         DarkLiteral(
@@ -54,7 +53,6 @@ struct AppearanceTests {
     ]
 
     nonisolated static let surfaces = [
-        Token(testDescription: "panelScrim", color: colors.panelScrim),
         Token(testDescription: "selection", color: colors.selection),
         Token(testDescription: "rowHover", color: colors.rowHover),
         Token(testDescription: "menuHover", color: colors.menuHover),
@@ -85,9 +83,9 @@ struct AppearanceTests {
         #expect(try Self.components(token.color, in: .darkAqua) != Self.components(token.color, in: .aqua))
     }
 
-    @Test func theScrimInvertsRatherThanRamping() throws {
-        #expect(try Self.components(Self.colors.panelScrim, in: .aqua)[0] == 255)
-        #expect(try Self.components(Self.colors.panelScrim, in: .darkAqua)[0] == 0)
+    @Test func thePanelScrimStaysOffSoTheGlassShowsUndimmed() throws {
+        #expect(try Self.components(Self.colors.panelScrim, in: .aqua)[3] == 0)
+        #expect(try Self.components(Self.colors.panelScrim, in: .darkAqua)[3] == 0)
     }
 
     // MARK: App appearance
