@@ -446,6 +446,8 @@ final class FakeHotKeyCenter: HotKeyRegistering {
     }
 
     var isPaused = false
+    var isAppPaused = false
+    var keepsRegistered: Set<String> = []
     var reserved: Set<KeyShortcut> = []
     private(set) var entries: [String: Entry] = [:]
 

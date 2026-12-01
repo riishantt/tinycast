@@ -18,6 +18,8 @@ struct GeneralSettingsView: View {
                 SettingsSectionHeader(.generalGlobalShortcuts)
             }
 
+            ShortcutPauseSection()
+
             Section {
                 Picker(selection: $settings.language) {
                     ForEach(AppLanguage.allCases) { language in

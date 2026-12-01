@@ -137,6 +137,18 @@ unregistered, and `WindowCommandCoordinator.runWindowCommand` re-checks the swit
 `SystemActionCoordinator.runSystemAction(id:)`, so the confirmation gate holds for a hotkey exactly as it does for the
 palette.
 
+## Shortcuts in other apps
+
+Carbon hands a registered chord to Tinycast before the frontmost app sees it, so ⌃V bound here never
+reaches a terminal or Neovim. **While an app in `AppSettings.hotKeyPausedApps` is frontmost, every
+combo is soft-unregistered except the `defaultsKey`s in `hotKeyAlwaysOn`**, and switching to any other
+app registers them again. Settings › General › Shortcuts in Other Apps edits both; terminals and
+editors ship paused and Show Launcher ships always on. `AppCore` feeds
+`HotKeyManager.frontmostBundleID` from `NSWorkspace.didActivateApplicationNotification`, which keeps
+the manager free of AppKit; `HotKeyCenter.isAppPaused` and `keepsRegistered` decide each entry
+alongside the recorder's own pause. Modifier-only bindings are not paused: no app binds a lone
+modifier.
+
 ## Modifier-only shortcuts
 
 Every recorder accepts a single or double press of a lone modifier, including Globe/fn. Command,
