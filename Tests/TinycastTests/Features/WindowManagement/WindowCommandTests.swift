@@ -54,7 +54,11 @@ extension WindowManagementSuite {
         }
 
         static let kinds: [(WindowCommand.Kind, Set<WindowCommand.ID>)] = [
-            (.fullscreen, [.toggleFullscreen]), (.restore, [.restore]), (.space, [.previousSpace, .nextSpace])
+            (.fullscreen, [.toggleFullscreen]), (.restore, [.restore]),
+            (
+                .space,
+                Set([.previousSpace, .nextSpace] + WindowCommand.ID.allCases.filter { $0.spaceNumber != nil })
+            )
         ]
 
         @Test(arguments: kinds)
@@ -79,7 +83,7 @@ extension WindowManagementSuite {
 
         @Test(arguments: [
             (WindowCommand.Group.halves, 4), (.quarters, 4), (.fourths, 2), (.thirds, 5), (.sizing, 11),
-            (.moving, 10), (.spaces, 2)
+            (.moving, 10), (.spaces, 11)
         ])
         func aSettingsGroupListsItsCommands(_ group: WindowCommand.Group, _ count: Int) {
             #expect(WindowCommandCatalog.grouped().first { $0.group == group }?.commands.count == count)
