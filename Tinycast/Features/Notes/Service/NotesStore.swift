@@ -223,7 +223,7 @@ final class NotesStore {
         let result = await detached {
             try repository.trash(id: id)
             let summaries = try repository.list()
-            let successor = replacesActive ? summaries.first : nil
+            let successor = replacesActive ? summaries.mostRecentlyEdited : nil
             return (try successor.map { try repository.load($0.id) }, summaries)
         } recover: {
             repository.fileURL(for: id)

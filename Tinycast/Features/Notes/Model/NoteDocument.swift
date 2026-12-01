@@ -10,8 +10,14 @@ struct NoteSummary: Identifiable, Sendable, Equatable {
     /// Stands in for `title` while the note is still unnamed; nil once the user names it.
     let firstLine: String?
     let modifiedAt: Date
+    let createdAt: Date
 
     var displayTitle: String { firstLine ?? NoteTitle.displayName(title) }
+}
+
+extension [NoteSummary] {
+    /// The list reads in creation order, so the note to open by default is found by its last edit.
+    var mostRecentlyEdited: NoteSummary? { self.max { $0.modifiedAt < $1.modifiedAt } }
 }
 
 struct NoteSearchResult: Identifiable, Sendable, Equatable {

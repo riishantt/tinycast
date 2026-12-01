@@ -24,6 +24,8 @@ final class NotesCoordinator {
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var issueTask: Task<Void, Never>?
     @ObservationIgnored private var operationTask: Task<Void, Never>?
+    /// The note a ⌘[ / ⌘] step is loading, until it becomes the active one.
+    @ObservationIgnored private var steppingTo: NoteID?
     @ObservationIgnored private var wordCountTask: Task<Void, Never>?
     @ObservationIgnored private var operationID = 0
     @ObservationIgnored private var pendingIssue: NotesStore.Issue?
@@ -98,6 +100,11 @@ final class NotesCoordinator {
     var visibleNotes: [NoteSummary] {
         store.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? store.summaries : store.searchResults.map(\.summary)
+    }
+    var noteCount: Int { store.summaries.count }
+    var noteNumbers: [NoteID: Int] {
+        Dictionary(
+            store.summaries.enumerated().map { ($1.id, $0 + 1) }, uniquingKeysWith: { first, _ in first })
     }
     var switcherEditingID: NoteID? { switcherRename.id }
     var isRenamingSwitcherNote: Bool { switcherRename.isActive }
@@ -239,10 +246,13 @@ final class NotesCoordinator {
     /// ⌘[ / ⌘] walk the whole collection in the switcher's order, stopping at either end.
     func selectAdjacentNote(by offset: Int) {
         let notes = store.summaries
-        let current = notes.firstIndex { $0.id == store.activeID }
+        // A held key repeats faster than a note loads, so each step starts where the last one aimed.
+        let from = steppingTo ?? store.activeID
+        let current = notes.firstIndex { $0.id == from }
         let index = current.map { $0 + offset } ?? 0
         guard notes.indices.contains(index) else { return }
         select(notes[index].id)
+        steppingTo = notes[index].id
     }
 
     func selectSwitcherNote() {
@@ -273,11 +283,13 @@ final class NotesCoordinator {
     }
 
     func select(_ id: NoteID) {
+        steppingTo = nil
         runOperation { [weak self] generation in
             guard let self else { return }
             let selected = await store.select(id) { [weak self] in
                 self?.permitsCompletion(generation) ?? false
             }
+            if store.activeID == steppingTo { steppingTo = nil }
             guard selected, settings.notesEnabled, !Task.isCancelled else {
                 if !settings.notesEnabled { store.stop() }
                 return
