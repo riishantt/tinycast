@@ -1,4 +1,3 @@
-import DictationCore
 import Foundation
 
 /// Work a pane asks of the main app, because the engine or surface it needs runs only there.
@@ -30,10 +29,6 @@ enum SettingsAction: Codable, Sendable {
     case rebuildFileIndex
     case refreshFileAccess
     case reloadCalendar
-    case downloadDictationModel(DictationModel)
-    case removeDictationModel(DictationModel)
-    case cancelDictationDownload
-    case refreshDictationModels
     case refreshInstalledAI(InstalledAIKind)
     case installedAILaunchChanged(InstalledAIKind)
     case discardUnsavedMCPServer(UUID)

@@ -1,4 +1,3 @@
-import DictationCore
 import Foundation
 
 /// What only the main app knows, mirrored into Settings' process for its panes to show.
@@ -21,22 +20,6 @@ struct MainAppStatus: Codable, Equatable, Sendable {
         var otherDevices: [SyncDevice] = []
     }
 
-    struct DictationModels: Codable, Equatable, Sendable {
-        var installed: Set<DictationModel> = []
-        var downloading: DictationModel?
-        var received: Int64?
-        var total: Int64?
-        var removing: DictationModel?
-        var transcribing = false
-
-        var downloadProgress: (received: Int64, total: Int64)? {
-            guard let received, let total else { return nil }
-            return (received, total)
-        }
-
-        func isInstalled(_ model: DictationModel) -> Bool { installed.contains(model) }
-    }
-
     struct Updates: Codable, Equatable, Sendable {
         var updatesItself = false
         var isChecking = false
@@ -52,7 +35,6 @@ struct MainAppStatus: Codable, Equatable, Sendable {
     var snippetsNeedAccessibility = false
     var fileIndex: FileIndexer.Status = .off
     var cloudSync = CloudSync()
-    var dictationModels = DictationModels()
     var mcpStatuses: [UUID: MCPServerStatus] = [:]
     var mcpAuthentication: [UUID: MCPOAuthManager.Status] = [:]
     var updates = Updates()

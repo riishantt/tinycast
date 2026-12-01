@@ -11,12 +11,8 @@
 		13B95710F2DE9DF047E4363A /* FileIndexHelper in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 49189B798CFFB81477BF04CB /* FileIndexHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		146154C182E5942098439626 /* ProcessIO in Frameworks */ = {isa = PBXBuildFile; productRef = 178CFDEB3EBDCC23A9A89D7F /* ProcessIO */; };
 		4E2E823C3770CECA7197A322 /* SyntaxHighlighting in Frameworks */ = {isa = PBXBuildFile; productRef = 50EFFD859DA1440BBFA4D233 /* SyntaxHighlighting */; };
-		66275B126072B140C7B407B3 /* DictationCore in Frameworks */ = {isa = PBXBuildFile; productRef = 83AF3621D45285090C0DE0B9 /* DictationCore */; };
 		6B3A9A37600C941DF38F9171 /* NOTICE.md in Resources */ = {isa = PBXBuildFile; fileRef = B36FACE26406FD2205FEF03E /* NOTICE.md */; };
-		6C5A5C8A5F0AA96313149253 /* ProcessIO in Frameworks */ = {isa = PBXBuildFile; productRef = EAC9FD272DB17C4850B1F891 /* ProcessIO */; };
-		734A9EB8A230A44DEA8F8170 /* DictationCore in Frameworks */ = {isa = PBXBuildFile; productRef = A57A2E80A46B7C3D0AA46D58 /* DictationCore */; };
 		9583044B0D2A22B8C2F47B5E /* FileIndexing in Frameworks */ = {isa = PBXBuildFile; productRef = 309DF20801974EB74FA13860 /* FileIndexing */; };
-		9CB6AE756ECD2CB3A976A40E /* $(DICTATION_EXECUTABLE_NAME).app in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = D2B73EEB29DA08853752EBAD /* $(DICTATION_EXECUTABLE_NAME).app */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		AF04BEDD1792ACA87B06E32B /* CalculatorEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 9D2EE012483F8D40618B1A07 /* CalculatorEngine */; };
 		FCF4C8F1689558A105FB8F8E /* FileIndexing in Frameworks */ = {isa = PBXBuildFile; productRef = 5ABADF16B7160B6CFE01C9FF /* FileIndexing */; };
 /* End PBXBuildFile section */
@@ -43,13 +39,6 @@
 			remoteGlobalIDString = 0832DCD58DEA01602328CCE7 /* ClipboardTextHelper */;
 			remoteInfo = ClipboardTextHelper;
 		};
-		F2817B9F89B36FC1E6BDCFD6 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = ADDC0DAB183B80B8B278C7BA /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 3B118E1B50944BA60113B8CF /* DictationHelper */;
-			remoteInfo = DictationHelper;
-		};
 		4D127D881C90852F9D78CEF5 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = ADDC0DAB183B80B8B278C7BA /* Project object */;
@@ -66,7 +55,6 @@
 			dstPath = Contents/Helpers;
 			dstSubfolderSpec = 1;
 			files = (
-				9CB6AE756ECD2CB3A976A40E /* $(DICTATION_EXECUTABLE_NAME).app in Embed Dependencies */,
 				0A6FDD413D8FEDDA413B69A6 /* ClipboardTextHelper in Embed Dependencies */,
 				13B95710F2DE9DF047E4363A /* FileIndexHelper in Embed Dependencies */,
 			);
@@ -76,7 +64,6 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		42BF5FF516A29ABBECBF576D /* DictationHelper.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DictationHelper.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		49189B798CFFB81477BF04CB /* FileIndexHelper */ = {isa = PBXFileReference; includeInIndex = 0; path = FileIndexHelper; sourceTree = BUILT_PRODUCTS_DIR; };
 		5392500F86E23C099D33561D /* Tinycast.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tinycast.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		580CE2499048F25F113212EA /* TinycastTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TinycastTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -86,7 +73,6 @@
 		B36FACE26406FD2205FEF03E /* NOTICE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = NOTICE.md; sourceTree = "<group>"; };
 		C2133DE3A989008016DB2793 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
 		CEE5FA2E56073002C2DA6D6A /* ClipboardTextHelper */ = {isa = PBXFileReference; includeInIndex = 0; path = ClipboardTextHelper; sourceTree = BUILT_PRODUCTS_DIR; };
-		D2B73EEB29DA08853752EBAD /* $(DICTATION_EXECUTABLE_NAME).app */ = {isa = PBXFileReference; lastKnownFileType = wrapper.application; name = "$(DICTATION_EXECUTABLE_NAME).app"; path = "$(BUILT_PRODUCTS_DIR)/$(DICTATION_EXECUTABLE_NAME).app"; sourceTree = "<group>"; };
 		EECB603265B6F856A4DD3353 /* CalculatorEngine */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CalculatorEngine; path = Packages/CalculatorEngine; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
@@ -105,15 +91,6 @@
 			);
 			target = 8E74A379509CDD4697C5C993 /* TinycastTests */;
 		};
-		6431446969E4846C144A295A /* Exceptions for "DictationHelper" folder in "TinycastTests" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				DictationMel.swift,
-				DictationTensor.swift,
-				DictationTokenizer.swift,
-			);
-			target = 8E74A379509CDD4697C5C993 /* TinycastTests */;
-		};
 		88F1C31094299F4FBB0D3932 /* Exceptions for "Tinycast" folder in "Tinycast" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -122,13 +99,6 @@
 				TinycastCloud.entitlements,
 			);
 			target = 51DBA6947AFD8275A0DF8DA0 /* Tinycast */;
-		};
-		CB1B5C3932D30A5CBD01CBBB /* Exceptions for "DictationHelper" folder in "DictationHelper" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = 3B118E1B50944BA60113B8CF /* DictationHelper */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -156,19 +126,6 @@
 			explicitFolders = (
 			);
 			path = ClipboardTextHelper;
-			sourceTree = "<group>";
-		};
-		5A08AE2050FDD085BABF6597 /* DictationHelper */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				CB1B5C3932D30A5CBD01CBBB /* Exceptions for "DictationHelper" folder in "DictationHelper" target */,
-				6431446969E4846C144A295A /* Exceptions for "DictationHelper" folder in "TinycastTests" target */,
-			);
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
-			path = DictationHelper;
 			sourceTree = "<group>";
 		};
 		8D1C6C7EE56D7E864EE38CD0 /* Sources */ = {
@@ -214,22 +171,12 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		565C49759B79B93C27801718 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				66275B126072B140C7B407B3 /* DictationCore in Frameworks */,
-				6C5A5C8A5F0AA96313149253 /* ProcessIO in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		5DD96C5B911AE4FC9AAD9EE8 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				AF04BEDD1792ACA87B06E32B /* CalculatorEngine in Frameworks */,
 				4E2E823C3770CECA7197A322 /* SyntaxHighlighting in Frameworks */,
-				734A9EB8A230A44DEA8F8170 /* DictationCore in Frameworks */,
 				9583044B0D2A22B8C2F47B5E /* FileIndexing in Frameworks */,
 				146154C182E5942098439626 /* ProcessIO in Frameworks */,
 			);
@@ -250,7 +197,6 @@
 			isa = PBXGroup;
 			children = (
 				CEE5FA2E56073002C2DA6D6A /* ClipboardTextHelper */,
-				42BF5FF516A29ABBECBF576D /* DictationHelper.app */,
 				49189B798CFFB81477BF04CB /* FileIndexHelper */,
 				5392500F86E23C099D33561D /* Tinycast.app */,
 				580CE2499048F25F113212EA /* TinycastTests.xctest */,
@@ -281,7 +227,6 @@
 			isa = PBXGroup;
 			children = (
 				57147E4A010B4F6367C6F39F /* ClipboardTextHelper */,
-				5A08AE2050FDD085BABF6597 /* DictationHelper */,
 				B2D77693939DD5616306256F /* FileIndexHelper */,
 			);
 			path = Helpers;
@@ -298,7 +243,6 @@
 		F08B4248AC57E676F79FC1D5 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				D2B73EEB29DA08853752EBAD /* $(DICTATION_EXECUTABLE_NAME).app */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -364,29 +308,6 @@
 			productReference = 49189B798CFFB81477BF04CB /* FileIndexHelper */;
 			productType = "com.apple.product-type.tool";
 		};
-		3B118E1B50944BA60113B8CF /* DictationHelper */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 3FA1137C6B8DDBC135706E0E /* Build configuration list for PBXNativeTarget "DictationHelper" */;
-			buildPhases = (
-				50F130D330561A3FBBE11BA2 /* Sources */,
-				565C49759B79B93C27801718 /* Frameworks */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				5A08AE2050FDD085BABF6597 /* DictationHelper */,
-			);
-			name = DictationHelper;
-			packageProductDependencies = (
-				83AF3621D45285090C0DE0B9 /* DictationCore */,
-				EAC9FD272DB17C4850B1F891 /* ProcessIO */,
-			);
-			productName = DictationHelper;
-			productReference = 42BF5FF516A29ABBECBF576D /* DictationHelper.app */;
-			productType = "com.apple.product-type.application";
-		};
 		51DBA6947AFD8275A0DF8DA0 /* Tinycast */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 46034AD14BC918424C2FADC2 /* Build configuration list for PBXNativeTarget "Tinycast" */;
@@ -399,7 +320,6 @@
 			buildRules = (
 			);
 			dependencies = (
-				90A950AEA8C96CE6747EB74E /* PBXTargetDependency */,
 				47E8DAE6EA7BBB14E1B3C25D /* PBXTargetDependency */,
 				F1EAA96DFF627FB76D3550DB /* PBXTargetDependency */,
 			);
@@ -410,7 +330,6 @@
 			packageProductDependencies = (
 				9D2EE012483F8D40618B1A07 /* CalculatorEngine */,
 				50EFFD859DA1440BBFA4D233 /* SyntaxHighlighting */,
-				A57A2E80A46B7C3D0AA46D58 /* DictationCore */,
 				309DF20801974EB74FA13860 /* FileIndexing */,
 				178CFDEB3EBDCC23A9A89D7F /* ProcessIO */,
 			);
@@ -479,10 +398,6 @@
 						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
 					};
-					3B118E1B50944BA60113B8CF /* DictationHelper */ = {
-						DevelopmentTeam = "";
-						ProvisioningStyle = Manual;
-					};
 					51DBA6947AFD8275A0DF8DA0 /* Tinycast */ = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
@@ -530,7 +445,6 @@
 				305D13FF966B2AD3AF293B50 /* TinycastEndToEndTests */,
 				0832DCD58DEA01602328CCE7 /* ClipboardTextHelper */,
 				39C44220D93869F0130226A2 /* FileIndexHelper */,
-				3B118E1B50944BA60113B8CF /* DictationHelper */,
 			);
 		};
 /* End PBXProject section */
@@ -562,13 +476,6 @@
 
 /* Begin PBXSourcesBuildPhase section */
 		385BC383D52E5167B280638A /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		50F130D330561A3FBBE11BA2 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -610,11 +517,6 @@
 			isa = PBXTargetDependency;
 			target = 0832DCD58DEA01602328CCE7 /* ClipboardTextHelper */;
 			targetProxy = D8D2878E41110CAB71C371B6 /* PBXContainerItemProxy */;
-		};
-		90A950AEA8C96CE6747EB74E /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 3B118E1B50944BA60113B8CF /* DictationHelper */;
-			targetProxy = F2817B9F89B36FC1E6BDCFD6 /* PBXContainerItemProxy */;
 		};
 		F1EAA96DFF627FB76D3550DB /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -675,49 +577,6 @@
 				PROVISIONING_PROFILE_SPECIFIER = "$(TINYCAST_PROVISIONING_PROFILE)";
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-			};
-			name = Debug;
-		};
-		339B88C139A72BDB7179C477 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				COMBINE_HIDPI_IMAGES = YES;
-				EXECUTABLE_NAME = "$(DICTATION_EXECUTABLE_NAME)";
-				INFOPLIST_FILE = Helpers/DictationHelper/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(TINYCAST_BUNDLE_IDENTIFIER).dictation";
-				PRODUCT_MODULE_NAME = DictationHelper;
-				PRODUCT_NAME = "$(DICTATION_EXECUTABLE_NAME)";
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				WRAPPER_NAME = "$(DICTATION_EXECUTABLE_NAME).app";
-			};
-			name = Release;
-		};
-		50A07E6A96CF005EEB6CB82E /* Debug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = 816B7042740F0446E4EF3FD7 /* Tinycast.xcconfig */;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				COMBINE_HIDPI_IMAGES = YES;
-				EXECUTABLE_NAME = "$(DICTATION_EXECUTABLE_NAME)";
-				INFOPLIST_FILE = Helpers/DictationHelper/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(TINYCAST_BUNDLE_IDENTIFIER).dictation";
-				PRODUCT_MODULE_NAME = DictationHelper;
-				PRODUCT_NAME = "$(DICTATION_EXECUTABLE_NAME)";
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				WRAPPER_NAME = "$(DICTATION_EXECUTABLE_NAME).app";
 			};
 			name = Debug;
 		};
@@ -787,7 +646,6 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
-				DICTATION_EXECUTABLE_NAME = "Tinycast Dev Dictation";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -934,7 +792,6 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEPLOYMENT_POSTPROCESSING = YES;
 				DEVELOPMENT_TEAM = "";
-				DICTATION_EXECUTABLE_NAME = "Tinycast Dictation";
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -997,7 +854,6 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
-				DICTATION_EXECUTABLE_NAME = "Tinycast Dev E2E Dictation";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -1045,28 +901,6 @@
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-			};
-			name = EndToEnd;
-		};
-		6D97AB2A67F9A4362481F07C /* EndToEnd */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = 816B7042740F0446E4EF3FD7 /* Tinycast.xcconfig */;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				COMBINE_HIDPI_IMAGES = YES;
-				EXECUTABLE_NAME = "$(DICTATION_EXECUTABLE_NAME)";
-				INFOPLIST_FILE = Helpers/DictationHelper/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(TINYCAST_BUNDLE_IDENTIFIER).dictation";
-				PRODUCT_MODULE_NAME = DictationHelper;
-				PRODUCT_NAME = "$(DICTATION_EXECUTABLE_NAME)";
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				WRAPPER_NAME = "$(DICTATION_EXECUTABLE_NAME).app";
 			};
 			name = EndToEnd;
 		};
@@ -1154,16 +988,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		3FA1137C6B8DDBC135706E0E /* Build configuration list for PBXNativeTarget "DictationHelper" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				50A07E6A96CF005EEB6CB82E /* Debug */,
-				6D97AB2A67F9A4362481F07C /* EndToEnd */,
-				339B88C139A72BDB7179C477 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Debug;
-		};
 		46034AD14BC918424C2FADC2 /* Build configuration list for PBXNativeTarget "Tinycast" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -1246,21 +1070,9 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = FileIndexing;
 		};
-		83AF3621D45285090C0DE0B9 /* DictationCore */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = DictationCore;
-		};
 		9D2EE012483F8D40618B1A07 /* CalculatorEngine */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = CalculatorEngine;
-		};
-		A57A2E80A46B7C3D0AA46D58 /* DictationCore */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = DictationCore;
-		};
-		EAC9FD272DB17C4850B1F891 /* ProcessIO */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = ProcessIO;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

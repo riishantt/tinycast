@@ -60,9 +60,9 @@ on every Mac. The Run action uses the system language.
 In Xcode, `Tinycast Dev.app` hosts `TinycastTests`. The SwiftPM runner used by VS Code loads the
 same tests without launching the app. Both use `@testable import Tinycast`. Use `Bundle.tinycast`
 for app resources and `Fixture.url` for files in the test bundle.
-The hosted test target includes the clipboard extractor and the dictation tensor, tokenizer and mel
-sources from the helper folders. SwiftPM tests import the helper targets directly. The signed app
-keeps Vision and Core ML in helper processes. File Search uses PDFKit for its own previews.
+The hosted test target includes the clipboard extractor
+from its helper folder. SwiftPM tests import the helper targets directly. The signed app
+keeps Vision in helper processes. File Search uses PDFKit for its own previews.
 When hosting `TinycastTests`, `TinycastLaunch` sees the test session and runs a
 bare `NSApplication`, so no hotkey, menu-bar item, monitor or preference load runs underneath a suite.
 
@@ -250,7 +250,7 @@ Keep test state separate from the apps you use.
   `xcodebuild`'s environment, not your shell's, so it has no shell `PATH`: a `NodeScript` from
   `Support/` installs a Node stub with the shell's `node` linked beside it.
 - **Peers:** a suite never relaunches the host to play the other side of a pipe. A stub script in
-  `Fixtures/` stands in, as `DictationWorkerTests`' worker and `AIProviderTests`' Codex app-server do.
+  `Fixtures/` stands in, as `AIProviderTests`' Codex app-server do.
 - **Keyboard focus.** Keep unit-test windows hidden. Send synthetic events directly to a private
   responder or test the routing decision. An offscreen key window can still intercept typing.
 - Use `NSPasteboard.withUniqueName()` for **pasteboard** tests. Only the opt-in
@@ -368,6 +368,8 @@ on the build that ships it.
 `Signposts.interval` owns an explicit `defer` around the wrapped work on purpose. The obvious spelling
 leaks the interval when the work throws, because the `.end` emit is skipped on the throw path and the
 instrument then shows an interval that never closes.
+
+See [Dictation validation](features/dictation.md#validation) for the real-backend checks.
 
 Measure before optimising, and measure the same way twice. For cold launch: quit fully, relaunch, time
 it three times, take the median.
@@ -1061,7 +1063,7 @@ Debug answers `tinycast-dev://`; use that scheme for every link below.
   "… saved", whether the editor closes or returns to its browser; a failed save shows none
 - Favorite a launcher item while a Settings deletion confirmation is open for a different favorite.
   Confirm the deletion and verify the new favorite survives.
-- Mirrored status updates live: File Search indexing, iCloud Sync, a dictation model download,
+- Mirrored status updates live: File Search indexing, iCloud Sync,
   MCP server state, Hyper Key status and diagnostics
 - A feature switch takes effect in the launcher immediately; every setting survives relaunch
 - Export produces a `.tinycast`; import applies it and reports a per-category summary, and the

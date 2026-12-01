@@ -221,7 +221,7 @@ private struct AIChatComposer: View {
             if coordinator.dictation.isEnabled {
                 DictationButton(
                     dictation: coordinator.dictation, editor: editor,
-                    onNeedsModel: coordinator.showDictationSettings)
+                    onNeedsSetup: coordinator.showDictationSettings)
             }
             sendButton.padding(.leading, Theme.Spacing.sm)
         }
@@ -425,13 +425,13 @@ private struct AIPresetPicker: View {
 private struct DictationButton: View {
     let dictation: DictationCoordinator
     let editor: ComposerTextViewHandle
-    let onNeedsModel: () -> Void
+    let onNeedsSetup: () -> Void
 
     var body: some View {
         let field = dictation.field
         let session = field?.editor == editor.textView.map(ObjectIdentifier.init) ? field : nil
         Button {
-            guard dictation.hasModel else { return onNeedsModel() }
+            guard dictation.isConfigured else { return onNeedsSetup() }
             if let textView = editor.textView { dictation.toggle(into: textView) }
         } label: {
             Group {
@@ -457,8 +457,8 @@ private struct DictationButton: View {
     }
 
     private func help(_ session: DictationField?) -> String {
-        guard dictation.hasModel else {
-            return String(localized: "Download a dictation model in Settings")
+        guard dictation.isConfigured else {
+            return String(localized: "Set up Antigravity dictation in Settings")
         }
         guard let session else { return String(localized: "Dictate") }
         return session.isTranscribing

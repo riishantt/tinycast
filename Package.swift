@@ -8,7 +8,6 @@ let package = Package(
     platforms: [.macOS(.v26)],
     products: [
         .library(name: "FileIndexing", targets: ["FileIndexing"]),
-        .library(name: "DictationCore", targets: ["DictationCore"]),
         .library(name: "ProcessIO", targets: ["ProcessIO"])
     ],
     dependencies: [
@@ -17,12 +16,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "FileIndexing"),
-        .target(name: "DictationCore"),
         .target(name: "ProcessIO"),
         .target(
             name: "Tinycast",
             dependencies: [
-                "CalculatorEngine", "SyntaxHighlighting", "FileIndexing", "DictationCore", "ProcessIO"
+                "CalculatorEngine", "SyntaxHighlighting", "FileIndexing", "ProcessIO"
             ],
             path: "Tinycast",
             exclude: [
@@ -37,14 +35,11 @@ let package = Package(
         .executableTarget(name: "ClipboardTextHelper", path: "Helpers/ClipboardTextHelper"),
         .executableTarget(
             name: "FileIndexHelper", dependencies: ["FileIndexing"], path: "Helpers/FileIndexHelper"),
-        .executableTarget(
-            name: "DictationHelper", dependencies: ["DictationCore", "ProcessIO"],
-            path: "Helpers/DictationHelper", exclude: ["Info.plist"]),
         .testTarget(
             name: "TinycastTests",
             dependencies: [
-                "Tinycast", "CalculatorEngine", "FileIndexing", "DictationCore", "ProcessIO",
-                "ClipboardTextHelper", "DictationHelper"
+                "Tinycast", "CalculatorEngine", "FileIndexing", "ProcessIO",
+                "ClipboardTextHelper"
             ],
             resources: [.copy("Fixtures")]),
         .testTarget(

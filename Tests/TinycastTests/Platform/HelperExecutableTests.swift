@@ -6,7 +6,7 @@ import Testing
 extension PlatformSuite {
     @Suite("Helper Executable")
     struct HelperExecutableTests {
-        @Test(arguments: [HelperExecutable.clipboard, HelperExecutable.fileIndex, HelperExecutable.dictation])
+        @Test(arguments: [HelperExecutable.clipboard, HelperExecutable.fileIndex])
         func eachHelperIsExecutable(_ url: URL) {
             #expect(FileManager.default.isExecutableFile(atPath: url.path))
         }

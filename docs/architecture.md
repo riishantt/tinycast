@@ -89,10 +89,9 @@ selection to that row count. The shared primitives in `DesignSystem/` and system
 
 The [root package](../Package.swift) compiles the app sources as a library for indexing and tests.
 Only Xcode builds the app entry point, which requires the signed bundle's identity and Info.plist.
-Both build systems compile the three helper executables and link the same shared libraries.
-`FileIndexing` owns the index format, crawler and queries. `DictationCore` defines the models,
-audio segmentation and worker messages. `ProcessIO` handles length-prefixed messages for the
-dictation helper and the app's other processes.
+Both build systems compile the two helper executables and link the same shared libraries.
+`FileIndexing` owns the index format, crawler and queries. `ProcessIO` handles
+length-prefixed messages for the app's other processes.
 
 Each local package owns its tests. The root manifest points to those same test directories so
 SwiftPM and VS Code can run the app and both packages together. The `Tinycast` scheme includes
@@ -132,10 +131,8 @@ to a process that exits, and the helper (which has no database, clipboard or set
 handed an input path and answers with bounded text down a pipe. Its `thumbnail` mode writes the
 clipboard's downscaled image copies, so a full-size decode stays out of the app unless that fails.
 
-Dictation similarly runs its model adapters in a bundled helper, with bounded in-memory audio and
-text over pipes. The coordinator keeps microphone capture, UI and insertion in Tinycast; the model
-store starts the helper on demand and reaps it after the selected idle delay or a model switch.
-`AppCore` owns the audio ducker and starts volume recovery on every launch, even when Dictation is off.
+Dictation needs no helper: it streams audio to Antigravity's cloud transcription from the main app,
+keeping microphone capture, UI and insertion in Tinycast. `AppCore` owns the audio ducker and starts volume recovery on every launch, even when Dictation is off.
 
 ## Entry points and windows
 
@@ -215,7 +212,6 @@ Tinycast is the main app and the processes it starts, and each of those links to
 | Color sampler         | this executable again, `--role=color-sampler`, with AppKit’s picker | one foreground color selection         |
 | `ClipboardTextHelper` | text recognition and the thumbnail for one clipboard item           | one item                               |
 | `FileIndexHelper`     | the File Search crawl                                               | one crawl                              |
-| Tinycast Dictation    | the dictation model adapters, as a helper app with its own bundle   | until the idle delay or a model switch |
 | An extension          | one installed extension's commands, never a `ProcessRole`           | until `stop` or the idle delay         |
 
 Three rules decide where new work runs:
@@ -277,7 +273,7 @@ and nothing is copied.
   and `AppSettings.reload()` switches over every `AppSettingsKey`, so a new key fails to build until it
   is adopted.
 - **Work only the main app can do** goes as a `SettingsAction`: the palette editors, rooms, running a
-  layout, iCloud Sync, the file index, dictation models, the settings file, updates and Support. MCP
+  layout, iCloud Sync, the file index, the settings file, updates and Support. MCP
   edits, authentication, backup operations and an extension's settings use the same request and reply
   lifecycle. Losing the
   connection finishes all pending requests. Status comes back as `MainAppStatus`, rebuilt under
@@ -353,8 +349,8 @@ Tinycast/
                     the main app link, the root/sidebar/detail views, the chrome,
                     navigation types, SettingsTab, AppSettings, AppSettingsKey, the settings file
                     (Model/, Service/, SettingsFileSchema), and Panes/ for cross-feature settings
-Helpers/            ClipboardTextHelper/, DictationHelper/ and FileIndexHelper/
-Sources/            DictationCore/, FileIndexing/ and ProcessIO/
+Helpers/            ClipboardTextHelper/ and FileIndexHelper/
+Sources/            FileIndexing/ and ProcessIO/
 Packages/
   CalculatorEngine/    Package.swift, Sources/CalculatorEngine/, Tests/CalculatorEngineTests/
   SyntaxHighlighting/  Package.swift, Sources/SyntaxHighlighting/, Tests/SyntaxHighlightingTests/
@@ -383,8 +379,8 @@ Tests/
 Scripts/            data generation, packaging, linting and formatting
 ```
 
-Each helper has its own executable target. A new file under `Helpers/DictationHelper/`, for example,
-goes into the dictation helper alone. Put code shared by the app and helper in the relevant library.
+Each helper has its own executable target. A new file under `Helpers/FileIndexHelper/`, for example,
+goes into that helper alone. Put code shared by the app and helper in the relevant library.
 
 Every `SettingsTab` maps to one `…SettingsView`, and each is a stock `Form` with
 `.formStyle(.grouped)` (see [ui.md](ui.md#settings)). A pane lives with its feature; only a pane no

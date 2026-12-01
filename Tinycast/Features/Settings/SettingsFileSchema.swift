@@ -1,4 +1,3 @@
-import DictationCore
 import Foundation
 
 /// Where each settings.json key lives; exhaustive, so a new key fails to build until it is bound.
@@ -58,6 +57,8 @@ enum SettingsFileSchema {
         case .hyperKeyQuickPress: return bind(settings, \.hyperKeyQuickPress)
         case .hyperKeySecureInputCompatibility:
             return bind(settings, \.hyperKeySecureInputCompatibility)
+        case .hotKeyPausedApps: return bind(settings, \.hotKeyPausedApps)
+        case .hotKeyAlwaysOn: return bind(settings, \.hotKeyAlwaysOn)
         case .calcNumberStyle: return bind(settings, \.calcNumberStyle)
         case .launcherShowsSuggestions: return bind(settings, \.launcherShowsSuggestions)
         case .rootSearchSensitivity: return bind(settings, \.rootSearchSensitivity)
@@ -112,17 +113,9 @@ enum SettingsFileSchema {
         case .dictationShortcut:
             return shortcuts.binding(for: key, action: .dictation, name: String(localized: "Dictation"))
         case .dictationPlaysSounds: return bind(settings, \.dictationPlaysSounds)
-        case .dictationModel: return bind(settings, \.dictationModel)
         case .dictationMicrophone: return bind(settings, \.dictationMicrophone)
         case .dictationDestination: return bind(settings, \.dictationDestination)
         case .dictationAdaptsCapitalization: return bind(settings, \.dictationAdaptsCapitalization)
-        case .dictationLiveInsertion: return bind(settings, \.dictationLiveInsertion)
-        case .dictationIdleRelease: return bind(settings, \.dictationIdleRelease)
-        case .dictationLanguage:
-            return bind(settings, \.dictationLanguage) { language in
-                guard let language else { return .some(nil) }
-                return DictationLanguage(rawValue: language) == nil ? nil : .some(language)
-            }
         case .snippetsShowInLauncher: return bind(settings, \.snippetsShowInLauncher)
         case .snippetsFolder: return bind(settings, \.snippetsFolder, accept: folder)
         case .snippetDefaultAction: return bind(settings, \.snippetDefaultAction)
@@ -140,6 +133,7 @@ enum SettingsFileSchema {
             }
         case .windowCycle: return bind(settings, \.windowCycle)
         case .windowWrapsDisplays: return bind(settings, \.windowWrapsDisplays)
+        case .instantTrackpadSwipes: return bind(settings, \.instantTrackpadSwipes)
         case .windowKeepsProportions: return bind(settings, \.windowKeepsProportions)
         case .windowLayoutsShowInLauncher: return bind(settings, \.windowLayoutsShowInLauncher)
         case .windowRoomsShowInLauncher: return bind(settings, \.windowRoomsShowInLauncher)
@@ -198,10 +192,8 @@ extension ClipboardDefaultAction: SettingsFileRawValue {}
 extension SnippetDefaultAction: SettingsFileRawValue {}
 extension EmojiSkinTone: SettingsFileRawValue {}
 extension EmojiGridColumns: SettingsFileRawValue {}
-extension DictationModel: SettingsFileRawValue {}
 extension DictationMode: SettingsFileRawValue {}
 extension DictationDestination: SettingsFileRawValue {}
-extension DictationIdleRelease: SettingsFileRawValue {}
 extension JoinWindow: SettingsFileRawValue {}
 
 extension ClipboardRetention: SettingsFileToken {
