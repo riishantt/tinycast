@@ -160,9 +160,26 @@ struct LauncherList: View {
         return rows + fileRows + fallbackRows
     }
 
+    /// ⌘1…⌘0 for the first ten rows ↵ can run, in the order the flat selection index counts them.
+    private func slots(for rows: [Row]) -> [String: Character] {
+        var slots: [String: Character] = [:]
+        var ordinal = 0
+        for row in rows {
+            switch row {
+            case .header, .fallbackHeader, .card: continue
+            case .app, .favorite, .file, .fallback:
+                guard let digit = FavoriteSlots.digit(at: ordinal) else { return slots }
+                slots[row.id] = digit
+                ordinal += 1
+            }
+        }
+        return slots
+    }
+
     var body: some View {
         let rows = rows
         let topPadding = widgetsOnly ? metrics.size.compactHeight + metrics.spacing.md : metrics.spacing.xs
+        let slots = slots(for: rows)
         return Group {
             if widgetSlots.isEmpty && results.isEmpty && favorites.isEmpty && card == nil && files == nil
                 && fallbacks == nil
@@ -201,14 +218,14 @@ struct LauncherList: View {
                                         app: app,
                                         selected: app.id == selectedRowID,
                                         running: runningApps.isRunning(app),
-                                        slot: nil
+                                        slot: slots[row.id]
                                     )
                                     .contentShape(Rectangle())
                                     .onRowTap(drag: drag(for: app)) { onActivate(app) }
                                     .onRightClick { onActions(app) }
                                     .selectionFrame(app.id == selectedRowID)
                                 case .favorite(let favorite, let index):
-                                    favoriteRow(favorite, index: index)
+                                    favoriteRow(favorite, slot: slots[row.id])
                                         .contentShape(Rectangle())
                                         .onRowTap(drag: drag(for: favorite)) { onActivateFavorite(index) }
                                         .onRightClick { onFavoriteActions(index) }
@@ -216,7 +233,7 @@ struct LauncherList: View {
                                 case .file(let result, let index):
                                     FileSearchRow(
                                         result: result, selected: row.id == selectedRowID,
-                                        showsLocation: true
+                                        showsLocation: true, slot: slots[row.id]
                                     )
                                     .contentShape(Rectangle())
                                     .onRowTap(drag: result.rowDrag(dropped: onDropped)) {
@@ -227,7 +244,7 @@ struct LauncherList: View {
                                 case .fallback(let app, let index):
                                     AppRow(
                                         app: app, selected: row.id == selectedRowID, running: false,
-                                        slot: nil
+                                        slot: slots[row.id]
                                     )
                                     .contentShape(Rectangle())
                                     .onTapGesture { fallbacks?.onActivate(index) }
@@ -257,8 +274,7 @@ struct LauncherList: View {
     }
 
     @ViewBuilder
-    private func favoriteRow(_ favorite: FavoritesStore.Item, index: Int) -> some View {
-        let slot = FavoriteSlots.digit(at: index)
+    private func favoriteRow(_ favorite: FavoritesStore.Item, slot: Character?) -> some View {
         switch favorite {
         case .entry(let entry):
             AppRow(

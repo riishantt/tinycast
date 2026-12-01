@@ -11,6 +11,7 @@ struct ChatHistoryScreen: PaletteScreen {
 
     var rows: [ChatConversation] { history.search(vm.query) }
     let primaryActionTitle = String(localized: "Open Chat")
+    var firstSlotRow: Int? { 0 }
 
     private func conversation(at selection: Int) -> ChatConversation? {
         let rows = rows

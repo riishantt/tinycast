@@ -13,11 +13,12 @@ struct WindowSwitchList: View {
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
+        let slots = FavoriteSlots.slots(for: entries.map(\.id))
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(entries) { entry in
-                        WindowSwitchRow(entry: entry, selected: entry.id == selectedID)
+                        WindowSwitchRow(entry: entry, selected: entry.id == selectedID, slot: slots[entry.id])
                             .selectionFrame(entry.id == selectedID)
                             .contentShape(Rectangle())
                             .onTapGesture { onActivate(entry) }
@@ -41,6 +42,7 @@ private struct WindowSwitchRow: View {
     @Environment(\.metrics) private var metrics
     let entry: WindowSwitchEntry
     let selected: Bool
+    let slot: Character?
     @State private var hovered = false
 
     private var fill: Color {
@@ -70,10 +72,12 @@ private struct WindowSwitchRow: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer(minLength: metrics.spacing.md)
-            Text(trailing)
-                .font(metrics.typography.rowTrailing)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            SlotChordReveal(slot: slot) {
+                Text(trailing)
+                    .font(metrics.typography.rowTrailing)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
         .padding(.horizontal, metrics.spacing.md)
         .padding(.vertical, metrics.spacing.sm)

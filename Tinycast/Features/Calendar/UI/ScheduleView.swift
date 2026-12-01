@@ -31,7 +31,8 @@ struct ScheduleList: View {
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
+        let slots = FavoriteSlots.slots(for: results.map(\.id))
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(rows) { row in
@@ -40,7 +41,8 @@ struct ScheduleList: View {
                             SectionHeader(title: title, isFirst: row.id == rows.first?.id)
                         case .meeting(let meeting):
                             MeetingRow(
-                                meeting: meeting, now: now, selected: meeting.id == selectedID
+                                meeting: meeting, now: now, selected: meeting.id == selectedID,
+                                slot: slots[meeting.id]
                             )
                             .contentShape(Rectangle())
                             .onTapGesture { onActivate(meeting) }
@@ -69,6 +71,7 @@ private struct MeetingRow: View {
     let meeting: MeetingEvent
     let now: Date
     let selected: Bool
+    let slot: Character?
     @State private var hovered = false
 
     private var fill: Color {
@@ -90,6 +93,7 @@ private struct MeetingRow: View {
                 .lineLimit(1)
             Spacer(minLength: metrics.spacing.md)
             MeetingTiming(meeting: meeting, now: now)
+            SlotChordReveal(slot: slot)
         }
         .padding(.horizontal, metrics.spacing.md)
         .padding(.vertical, metrics.spacing.sm)

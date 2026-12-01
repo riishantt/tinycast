@@ -3,7 +3,6 @@ import SwiftUI
 /// Every saved conversation, pinned first and then by day; selecting one opens it on the right.
 struct AIChatSidebarView: View {
     @Environment(AIChatCoordinator.self) private var coordinator
-    @State private var query = ""
     @State private var renaming: UUID?
     @State private var renameText = ""
     @FocusState private var searchFocused: Bool
@@ -11,6 +10,10 @@ struct AIChatSidebarView: View {
 
     private var chats: AIChatSurfacesState { coordinator.chats }
     private var history: ChatHistoryStore { coordinator.history }
+    private var query: String { coordinator.sidebarQuery }
+    private var queryBinding: Binding<String> {
+        Binding(get: { coordinator.sidebarQuery }, set: { coordinator.sidebarQuery = $0 })
+    }
 
     private struct ChatSection: Identifiable {
         let title: String
@@ -21,7 +24,7 @@ struct AIChatSidebarView: View {
     /// Recency order already groups each day together, so a bucket only ever opens once.
     private var sections: [ChatSection] {
         var sections: [ChatSection] = []
-        for conversation in history.search(query).pinnedFirst {
+        for conversation in coordinator.sidebarConversations {
             let title =
                 conversation.isPinned
                 ? String(localized: "ai-pinned-conversations", defaultValue: "Pinned")
@@ -37,7 +40,7 @@ struct AIChatSidebarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ChatSearchField(query: $query, focused: $searchFocused)
+            ChatSearchField(query: queryBinding, focused: $searchFocused)
                 .padding(.horizontal, Theme.Spacing.lg)
                 .padding(.bottom, Theme.Spacing.md)
             list
@@ -48,7 +51,7 @@ struct AIChatSidebarView: View {
             if query.isEmpty {
                 _ = coordinator.closeWindowIfKey()
             } else {
-                query = ""
+                coordinator.sidebarQuery = ""
             }
         }
     }
@@ -57,6 +60,9 @@ struct AIChatSidebarView: View {
         let sections = sections
         let answering = chats.answeringIDs
         let openID = chats.window.session.id
+        let slots =
+            coordinator.sidebarCommandHeld
+            ? FavoriteSlots.slots(for: sections.flatMap(\.conversations).map(\.id)) : [:]
         if sections.isEmpty {
             emptyState.frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
@@ -67,7 +73,8 @@ struct AIChatSidebarView: View {
                             ChatSidebarRow(
                                 conversation: conversation,
                                 isAnswering: answering.contains(conversation.id),
-                                isSelected: conversation.id == openID
+                                isSelected: conversation.id == openID,
+                                slot: slots[conversation.id]
                             ) {
                                 title(of: conversation)
                             }
@@ -173,6 +180,8 @@ private struct ChatSidebarRow<Title: View>: View {
     let conversation: ChatConversation
     let isAnswering: Bool
     let isSelected: Bool
+    /// Set only while ⌘ is held, for the first ten rows.
+    let slot: Character?
     @ViewBuilder let title: Title
     @State private var isHovered = false
 
@@ -180,7 +189,12 @@ private struct ChatSidebarRow<Title: View>: View {
         HStack(spacing: Theme.Spacing.sm) {
             title
             Spacer(minLength: 0)
-            if isAnswering {
+            if let slot {
+                HStack(spacing: Theme.Spacing.xxs) {
+                    KeyCapChip(text: "⌘", style: .outline)
+                    KeyCapChip(text: String(slot), style: .outline)
+                }
+            } else if isAnswering {
                 ProgressView()
                     .controlSize(.mini)
                     .accessibilityLabel("Answering")

@@ -7,6 +7,8 @@ struct ScheduleScreen: PaletteScreen {
     let vm: PaletteState
     let openActions: () -> Void
 
+    var firstSlotRow: Int? { 0 }
+
     var rows: [MeetingEvent] {
         let query = vm.query.trimmingCharacters(in: .whitespaces)
         let agenda = UpcomingWindow.agenda(from: store.events, now: clock.now)

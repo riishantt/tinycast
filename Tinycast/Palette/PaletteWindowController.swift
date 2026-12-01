@@ -495,8 +495,7 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
             }
             guard Self.commandCharacter(from: event) != nil else { return false }
             let mode = self.core.palette.mode
-            if mode == .launcher || mode == .clipboard || mode == .emoji,
-                let index = FavoriteSlots.index(forKeyCode: event.keyCode)
+            if mode.numbersRows, let index = FavoriteSlots.index(forKeyCode: event.keyCode)
             {
                 self.core.palette.noteFavoriteSlot(index)
                 return true
@@ -528,6 +527,15 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
     /// Resize to the given state, top edge anchored; applied even while hidden.
     func syncPaletteSize() {
         guard let panel else { return }
+        positionPanel(panel)
+    }
+
+    /// Forgets every display's dragged position, and moves an open panel back home at once.
+    func resetPosition() {
+        core.settings.palettePositions = [:]
+        core.settings.paletteExpandedCenterDisplays = []
+        anchor = nil
+        guard let panel, panel.isVisible else { return }
         positionPanel(panel)
     }
 

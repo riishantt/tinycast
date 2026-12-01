@@ -76,6 +76,8 @@ private extension MenuPanelCorner {
     var actsWithoutRows: Bool { get }
     /// Where an open, a new query or a new filter puts the highlight; past row 0 it is centred.
     var landingSelection: Int { get }
+    /// The row ⌘1 runs when `perform` leaves the slot alone; nil keeps the screen unnumbered.
+    var firstSlotRow: Int? { get }
 
     /// False when the selection can't be acted on, which hides the footer pill and swallows ⌘K.
     func hasPrimaryAction(at selection: Int) -> Bool
@@ -116,6 +118,7 @@ extension PaletteScreen {
     var hidesSearchField: Bool { false }
     var actsWithoutRows: Bool { false }
     var landingSelection: Int { 0 }
+    var firstSlotRow: Int? { nil }
     func ownsVerticalKeys(at selection: Int) -> Bool { false }
     func tab(at selection: Int, backwards: Bool) -> Bool { false }
     func actions(at selection: Int) -> PopoverMenuContent? { nil }

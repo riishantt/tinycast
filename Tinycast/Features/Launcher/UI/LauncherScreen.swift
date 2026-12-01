@@ -443,9 +443,11 @@ struct LauncherScreen: PaletteScreen {
     }
 
     /// ⌘1–⌘9/⌘0 — launch a favorite by position, in either palette size.
+    /// Any of the first ten rows, favorite or not: the slots count down the list as it is shown.
     private func launchFavorite(at index: Int) -> Bool {
-        guard pinnedFavorites.indices.contains(index) else { return false }
-        activate(at: index + entryStart)
+        let selection = index + entryStart
+        guard row(at: selection) != nil else { return false }
+        activate(at: selection)
         return true
     }
 
