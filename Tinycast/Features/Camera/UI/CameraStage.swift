@@ -51,6 +51,10 @@ private struct CameraFeed: NSViewRepresentable {
         apply(mirrored, to: preview)
     }
 
+    static func dismantleNSView(_ view: NSView, coordinator: ()) {
+        (view.layer as? AVCaptureVideoPreviewLayer)?.session = nil
+    }
+
     private func apply(_ mirrored: Bool, to preview: AVCaptureVideoPreviewLayer) {
         guard let connection = preview.connection, connection.isVideoMirroringSupported else {
             return

@@ -41,6 +41,8 @@ final class CameraCoordinator {
         closing.onAction = nil
         // The camera goes with the panel, not before it: tearing it down mid-close blanks the feed.
         closing.orderOutAnimated { [weak self] in
+            // The preview layer retains the session, so the hosted view goes with the panel.
+            closing.contentView = nil
             // Unless a panel raised inside the close already owns the camera.
             guard let self, !opening, panel == nil else { return }
             session.stop()

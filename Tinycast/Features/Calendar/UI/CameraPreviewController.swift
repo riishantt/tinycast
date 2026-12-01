@@ -47,6 +47,8 @@ final class CameraPreviewController {
         continuation.resume(returning: taken)
         // The camera goes with the panel, not before it: tearing it down mid-close blanks the feed.
         closing?.orderOutAnimated { [weak self] in
+            // The preview layer retains the session, so the hosted view goes with the panel.
+            closing?.contentView = nil
             // Unless a preview raised inside the close already owns the camera.
             guard let self, !presenting else { return }
             session.stop()

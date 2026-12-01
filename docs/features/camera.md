@@ -15,7 +15,10 @@ controller and footer are all that stay in [calendar.md](calendar.md).
   and blocks on `startRunning` first, then hands a settled `Feed` up, so the first frame is live
   video rather than a stage swapped out from under the user, and the TCC prompt never takes key from
   a panel already up. `stop()` runs once AppKit's close animation has left the screen, so the camera
-  light never outlives the panel but is never torn down under a visible one either. It also drops the
+  light never outlives the panel but is never torn down under a visible one either. It strips the
+  session's input and outputs after `stopRunning`, and the closed panel drops its hosted view so the
+  preview layer lets go of the session: a stopped session still holding its input, or still held by a
+  preview layer, keeps the camera in use for seconds after the panel is gone. It also drops the
   `AVCaptureSession`, so every open builds its own: a reused session with no output of its own (the
   preview's) restarts to a black stage.
 - **Escape, click-away and the shot all end the same way.** Every route goes through
