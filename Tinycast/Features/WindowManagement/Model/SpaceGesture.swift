@@ -78,6 +78,9 @@ enum SpaceGesture {
         return fields
     }
 
+    /// From macOS 27 the Dock pairs each Dock swipe with a gesture event; one left alone stays open.
+    static let companionFields = [Field(raw: eventTypeField, value: .integer(gestureEventType))]
+
     // MARK: - IOHID payload
 
     /// The record header `CGEventCreateData` frames a field with: big-endian size, then tag and id.
@@ -178,6 +181,7 @@ enum SpaceGesture {
     private static let processAliasField: UInt32 = 169
 
     private static let dockControlEventType: Int64 = 30
+    private static let gestureEventType: Int64 = 29
     private static let dockSwipeHIDType: Int64 = 23
     private static let horizontalMotion: Int64 = 1
 

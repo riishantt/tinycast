@@ -366,10 +366,24 @@ Three details are load-bearing and each was expensive to learn:
   happens. Tinycast is a resident menu-bar app, so this is free, but it is why a one-shot CLI cannot
   be used to reproduce a bug here.
 
-Boundaries are left to macOS. The private `CGSGetActiveSpace` lags behind the Dock after a synthetic
-switch, so a pre-check returns stale answers during exactly the rapid switching it would exist to
-protect; skipping it also means this feature links no private symbol at all. A second gesture arriving
-while one is in flight is dropped rather than queued, for the same reason the phases are paced.
+**The ends are walls.** Past the last Space the macOS 27 Dock can wedge on a black screen, so every
+switch first reads the cursor display's Spaces through `SpaceReader` (`CGSMainConnectionID`,
+`CGSGetActiveSpace`, `CGSCopyManagedDisplaySpaces`, resolved from SkyLight at runtime so a macOS without
+them only loses the walls). `CGSGetActiveSpace` lags behind the Dock after a synthetic switch, so for
+one second after each switch `SpaceSwitcher` trusts the Space it predicted over the live answer,
+which is what keeps rapid switching from overshooting. A second gesture arriving while one is in
+flight is dropped rather than queued, for the same reason the phases are paced.
+
+**Switch to Space 1–9** walks there one whole gesture per step, clamped to the display's last Space.
+
+**Instant trackpad swipes** (`AppSettings.instantTrackpadSwipes`, on by default, Instant Space
+Switcher's swipe override) is an active `SwipeOverrideTap` on the session: a real three- or
+four-finger Space swipe is swallowed from its began phase and replayed through `SpaceSwitcher` the
+moment its progress (or, failing that, its velocity) gives a direction. On macOS 27 the real ended
+phase still goes through, stilled, because the Dock needs it to close its gesture. Tinycast's own
+synthetic swipes reach the tap as if from the trackpad there, so each posted event is counted in and
+let through. App Exposé's Dock overlay passes swipes through untouched. The tap needs Accessibility
+and is only created once it is granted; it never prompts at launch.
 
 The serialized `CGEvent` format is a big-endian tagged record list behind a version word, which
 `SpaceSwitcher` checks is `2` before splicing; a bumped version makes the command a quiet no-op rather

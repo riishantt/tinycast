@@ -93,6 +93,11 @@ struct WindowManagementSettingsView: View {
                 Text("Moving past the last display returns to the first.")
             }
 
+            Toggle(isOn: $settings.instantTrackpadSwipes) {
+                SettingsRowTitle(.windowManagementOptions, "Instant trackpad swipes")
+                Text("Swiping between Spaces switches at once, without the slide.")
+            }
+
             Toggle(isOn: $settings.windowKeepsProportions) {
                 SettingsRowTitle(.windowManagementOptions, "Keep aspect ratio")
                 Text("Off keeps a window's size when it moves to another display.")

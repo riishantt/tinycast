@@ -22,6 +22,11 @@ final class WindowCommandCoordinator {
 
     func runWindowCommand(id: WindowCommand.ID) {
         guard settings.windowManagementEnabled else { return }
+        if let number = id.spaceNumber {
+            if paletteCoordinator.isVisible { paletteCoordinator.hidePalette(restoreFocus: false) }
+            spaceSwitcher.switchTo(number: number)
+            return
+        }
         if let direction = SpaceDirection(id) {
             // Restoring focus reactivates an app elsewhere, pulling its Space forward.
             if paletteCoordinator.isVisible { paletteCoordinator.hidePalette(restoreFocus: false) }

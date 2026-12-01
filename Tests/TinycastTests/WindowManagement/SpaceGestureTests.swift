@@ -16,6 +16,47 @@ struct SpaceGestureTests {
         #expect(WindowCommand.ID.allCases.filter { SpaceDirection($0) != nil }.count == 2)
     }
 
+    // MARK: Layout
+
+    static var displays: [[String: Any]] {
+        [
+            [
+                "Display Identifier": "A",
+                "Current Space": ["id64": NSNumber(value: 11)],
+                "Spaces": [["id64": NSNumber(value: 10)], ["id64": NSNumber(value: 11)]]
+            ],
+            [
+                "Display Identifier": "B",
+                "Spaces": [20, 21, 22].map { ["id64": NSNumber(value: $0)] }
+            ]
+        ]
+    }
+
+    @Test func aLayoutReadsTheDisplaysOwnCurrentSpace() {
+        let a = SpaceLayout.parse(Self.displays, display: "A", activeSpace: nil)
+        #expect(a == SpaceLayout(displayID: "A", index: 1, count: 2))
+        #expect(a?.canMove(.next) == false, "no move past the last Space")
+        #expect(a?.canMove(.previous) == true)
+    }
+
+    @Test func theActiveSpaceStandsInWhenTheDisplayNamesNone() {
+        let b = SpaceLayout.parse(Self.displays, display: "B", activeSpace: 20)
+        #expect(b?.index == 0)
+        #expect(b?.canMove(.previous) == false, "no move before the first Space")
+        #expect(b?.target(.next) == 1)
+        #expect(SpaceLayout.parse(Self.displays, display: "missing", activeSpace: nil)?.displayID == "A")
+        #expect(SpaceLayout.parse(Self.displays, display: "B", activeSpace: 99) == nil)
+    }
+
+    @Test func aNumberedSwitchLandsOnItsSpace() {
+        #expect(WindowCommand.ID.space3.spaceNumber == 3)
+        #expect(WindowCommand.ID.nextSpace.spaceNumber == nil)
+    }
+
+    @Test func theCompanionIsABareGestureEvent() {
+        #expect(SpaceGesture.companionFields == [SpaceGesture.Field(raw: 55, value: .integer(29))])
+    }
+
     @Test func aDirectionReversesToTheOther() {
         #expect(SpaceDirection.next.reversed == .previous)
         #expect(SpaceDirection.previous.reversed == .next)

@@ -41,6 +41,31 @@ struct WindowCommand: Identifiable, Hashable, Sendable {
         case toggleFullscreen = "toggle-fullscreen"
         case previousSpace = "previous-space"
         case nextSpace = "next-space"
+        case space1 = "space-1"
+        case space2 = "space-2"
+        case space3 = "space-3"
+        case space4 = "space-4"
+        case space5 = "space-5"
+        case space6 = "space-6"
+        case space7 = "space-7"
+        case space8 = "space-8"
+        case space9 = "space-9"
+
+        /// The 1-based Space a "Switch to Space N" command lands on.
+        var spaceNumber: Int? {
+            switch self {
+            case .space1: 1
+            case .space2: 2
+            case .space3: 3
+            case .space4: 4
+            case .space5: 5
+            case .space6: 6
+            case .space7: 7
+            case .space8: 8
+            case .space9: 9
+            default: nil
+            }
+        }
     }
 
     /// What the mover has to do, so its dispatch stays exhaustive over the catalog.
@@ -166,6 +191,15 @@ enum WindowCommandCatalog {
         case .toggleFullscreen: return "Toggle Fullscreen"
         case .previousSpace: return "Switch to Previous Space"
         case .nextSpace: return "Switch to Next Space"
+        case .space1: return "Switch to Space 1"
+        case .space2: return "Switch to Space 2"
+        case .space3: return "Switch to Space 3"
+        case .space4: return "Switch to Space 4"
+        case .space5: return "Switch to Space 5"
+        case .space6: return "Switch to Space 6"
+        case .space7: return "Switch to Space 7"
+        case .space8: return "Switch to Space 8"
+        case .space9: return "Switch to Space 9"
         }
     }
 
@@ -208,6 +242,8 @@ enum WindowCommandCatalog {
         case .toggleFullscreen: return "arrow.up.left.and.arrow.down.right.square"
         case .previousSpace: return "chevron.backward.2"
         case .nextSpace: return "chevron.forward.2"
+        case .space1, .space2, .space3, .space4, .space5, .space6, .space7, .space8, .space9:
+            return "\(id.spaceNumber ?? 1).square"
         }
     }
 
@@ -216,6 +252,7 @@ enum WindowCommandCatalog {
         case .restore: return .restore
         case .toggleFullscreen: return .fullscreen
         case .previousSpace, .nextSpace: return .space
+        case _ where id.spaceNumber != nil: return .space
         default: return .geometry
         }
     }
@@ -238,7 +275,8 @@ enum WindowCommandCatalog {
             return .moving
         case .toggleFullscreen:
             return .fullscreen
-        case .previousSpace, .nextSpace:
+        case .previousSpace, .nextSpace, .space1, .space2, .space3, .space4, .space5, .space6,
+            .space7, .space8, .space9:
             return .spaces
         }
     }
