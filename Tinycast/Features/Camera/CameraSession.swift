@@ -56,10 +56,15 @@ final class CameraSession {
         // A reused session without an output of its own feeds a new preview layer no frames.
         self.capture = nil
         photoOutput = nil
-        guard capture.isRunning else { return }
-        // The camera light must go out with the panel, so this is never left to deallocation.
+        // A stopped session still holding its input keeps the camera open for seconds.
         let box = CaptureBox(session: capture)
-        Task.detached { box.session.stopRunning() }
+        Task.detached {
+            if box.session.isRunning { box.session.stopRunning() }
+            box.session.beginConfiguration()
+            for input in box.session.inputs { box.session.removeInput(input) }
+            for output in box.session.outputs { box.session.removeOutput(output) }
+            box.session.commitConfiguration()
+        }
     }
 
     var hasMultipleDevices: Bool { Self.devices.count > 1 }
