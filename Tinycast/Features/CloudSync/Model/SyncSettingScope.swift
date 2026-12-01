@@ -19,8 +19,7 @@ enum SyncSettingScope {
         // A feature's switch is enabled per Mac, and a folder, scope or device names this Mac.
         case .language, .applicationsEnabled, .searchScopes, .systemSettingsEnabled,
             .systemActionsEnabled, .builtInCommandsEnabled, .customCommandsEnabled,
-            .quicklinksEnabled, .appleShortcutsEnabled, .aiEnabled, .dictationModel,
-            .dictationMicrophone, .fileSearchEnabled, .fileSearchScopes, .notesEnabled,
+            .quicklinksEnabled, .appleShortcutsEnabled, .aiEnabled, .dictationMicrophone, .fileSearchEnabled, .fileSearchScopes, .notesEnabled,
             .notesFolder, .snippetsFolder, .navigationEnabled, .windowManagementEnabled,
             .clipboardEnabled:
             nil
@@ -31,12 +30,11 @@ enum SyncSettingScope {
         case .aiSystemPrompt, .aiSystemPromptEnabled: .aiCommands
         case .aiRetention: .aiChats
         case .dictationMode, .dictationPlaysSounds, .dictationDestination,
-            .dictationAdaptsCapitalization, .dictationLiveInsertion, .dictationIdleRelease,
-            .dictationLanguage:
+            .dictationAdaptsCapitalization:
             .dictation
         case .customWindowSizes, .windowLayouts, .windowRooms: .windowLayouts
         case .launcherShortcut, .hyperKey, .hyperKeyIncludesShift, .hyperKeyQuickPress,
-            .hyperKeySecureInputCompatibility, .applications, .systemSettings, .systemActions,
+            .hyperKeySecureInputCompatibility, .hotKeyPausedApps, .hotKeyAlwaysOn, .applications, .systemSettings, .systemActions,
             .builtInCommands, .quicklinkCommands, .aiCommands, .quickActionCommands,
             .dictationShortcut, .fileSearchCommands, .notesCommands, .snippetsCommands,
             .navigationCommands, .windowShortcuts, .windowAliases, .windowManagementCommands,
@@ -54,6 +52,7 @@ enum SyncSettingScope {
             .notesShowsFormattingBar, .notesShowsInMenuBar, .snippetsShowInLauncher,
             .snippetDefaultAction, .menuSearchShowsAppleMenu, .menuSearchDisabledApps,
             .windowManagementShowInLauncher, .windowGap, .windowCycle, .windowWrapsDisplays,
+            .instantTrackpadSwipes,
             .windowKeepsProportions, .windowLayoutsShowInLauncher, .windowRoomsShowInLauncher,
             .clipboardRetention, .clipboardDefaultAction, .clipboardDisabledApps, .emojiSkinTone,
             .emojiGridColumns, .calendarShowInLauncher, .calendarLauncherLimit, .calendarSpan,

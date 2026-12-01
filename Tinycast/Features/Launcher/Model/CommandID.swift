@@ -47,6 +47,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case importFromRaycast = "command:import-from-raycast"
     case checkForUpdates = "command:check-for-updates"
     case settings = "command:settings"
+    case resetLauncherPosition = "command:reset-launcher-position"
+    case pasteLastDictation = "command:paste-last-dictation"
+    case retryLastDictation = "command:retry-last-dictation"
     case about = "command:about"
     case support = "command:support"
     case quit = "command:quit"
@@ -124,6 +127,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .importFromRaycast: return "Import from Raycast"
         case .checkForUpdates: return "Check for Updates"
         case .settings: return "Tinycast Settings"
+        case .resetLauncherPosition: return "Reset Launcher Position"
+        case .pasteLastDictation: return "Paste Last Dictation"
+        case .retryLastDictation: return "Transcribe Last Recording Again"
         case .about: return "About Tinycast"
         case .support: return "Support Tinycast"
         case .quit: return "Quit Tinycast"
@@ -174,6 +180,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .importFromRaycast: return "arrow.down.doc.fill"
         case .checkForUpdates: return "arrow.down.circle.fill"
         case .settings: return "gearshape.fill"
+        case .resetLauncherPosition: return "arrow.counterclockwise"
+        case .pasteLastDictation: return "text.bubble.fill"
+        case .retryLastDictation: return "waveform.badge.magnifyingglass"
         case .about: return "info.circle.fill"
         case .support: return "heart.fill"
         case .quit: return "power"
@@ -193,7 +202,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchMenuItems, .switchWindows, .switchWindowsBackwards, .runShellCommand,
             .createCustomCommand, .searchCustomCommands:
             return .graphite
-        case .openCamera, .settings, .about: return .gray
+        case .openCamera, .settings, .resetLauncherPosition, .about: return .gray
         case .define, .searchSnippets, .createSnippet: return .brown
         case .joinNextMeeting, .mySchedule, .createEvent, .copyMeetingLink, .openInCalendar, .quit:
             return .red
@@ -202,7 +211,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             .switchToPreviousRoom, .tidyCurrentRoom:
             return .mint
         case .exportSettings, .importSettings, .importFromRaycast: return .cyan
-        case .support: return .pink
+        case .support, .pasteLastDictation, .retryLastDictation: return .pink
         }
     }
 

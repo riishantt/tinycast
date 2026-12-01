@@ -197,14 +197,6 @@ final class SettingsProcessController {
             core.fileIndexer.refreshAccess()
         case .reloadCalendar:
             core.calendarCoordinator.applyEnabled()
-        case .downloadDictationModel(let model):
-            Task { await core.dictationCoordinator.downloadModel(model) }
-        case .removeDictationModel(let model):
-            Task { await core.dictationCoordinator.removeModel(model) }
-        case .cancelDictationDownload:
-            core.dictationModels.cancelDownload()
-        case .refreshDictationModels:
-            core.dictationModels.refreshInstalledModels()
         case .refreshInstalledAI(let kind):
             if kind == .codex {
                 core.chatGPTSubscription.refresh()
@@ -401,8 +393,6 @@ final class SettingsProcessController {
     }
 
     private func makeStatus() -> MainAppStatus {
-        let models = core.dictationModels
-        let progress = models.downloadProgress
         let cloud = core.cloudSyncCoordinator
         let updates = core.updateCoordinator
         return MainAppStatus(
@@ -418,10 +408,6 @@ final class SettingsProcessController {
             cloudSync: MainAppStatus.CloudSync(
                 status: cloud.status, stopReason: cloud.stopReason, counts: cloud.counts,
                 thisMac: cloud.devices.name, otherDevices: cloud.otherDevices),
-            dictationModels: MainAppStatus.DictationModels(
-                installed: models.installedModels, downloading: models.downloading,
-                received: progress?.received, total: progress?.total, removing: models.removing,
-                transcribing: models.transcribing),
             mcpStatuses: Dictionary(
                 uniqueKeysWithValues: core.mcpSettings.servers.map {
                     ($0.id, core.mcpCoordinator.status(of: $0.id))

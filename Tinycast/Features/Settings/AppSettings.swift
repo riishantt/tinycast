@@ -196,6 +196,16 @@ final class AppSettings {
         }
     }
 
+    /// Bundle IDs whose apps keep their own chords: while one is in front, shortcuts stand down.
+    var hotKeyPausedApps: [String] {
+        didSet { defaults.set(hotKeyPausedApps, forKey: Key.hotKeyPausedApps.rawValue) }
+    }
+
+    /// `HotKeyAction.defaultsKey`s of the shortcuts that keep working in those apps.
+    var hotKeyAlwaysOn: [String] {
+        didSet { defaults.set(hotKeyAlwaysOn, forKey: Key.hotKeyAlwaysOn.rawValue) }
+    }
+
     /// Preferred skin tone applied to modifier-capable emoji at render and copy time.
     var emojiSkinTone: EmojiSkinTone {
         didSet { defaults.set(emojiSkinTone.rawValue, forKey: Key.emojiSkinTone.rawValue) }
@@ -268,7 +278,7 @@ final class AppSettings {
         }
     }
 
-    /// Lets the panel be dragged by its top edge; off by default, so most launches never grab it.
+    /// Lets the panel be dragged by its top edge; Reset Launcher Position sends it home.
     var paletteDraggable: Bool {
         didSet { defaults.set(paletteDraggable, forKey: Key.paletteDraggable.rawValue) }
     }
@@ -367,10 +377,6 @@ final class AppSettings {
         didSet { defaults.set(dictationMode.rawValue, forKey: Key.dictationMode.rawValue) }
     }
 
-    var dictationModel: DictationModel {
-        didSet { defaults.set(dictationModel.rawValue, forKey: Key.dictationModel.rawValue) }
-    }
-
     /// Nil lets macOS follow the system input device as it changes.
     var dictationMicrophone: String? {
         didSet { defaults.set(dictationMicrophone, forKey: Key.dictationMicrophone.rawValue) }
@@ -386,21 +392,8 @@ final class AppSettings {
         }
     }
 
-    /// Off by default: chunked transcription costs extra inference while recording.
-    var dictationLiveInsertion: Bool {
-        didSet { defaults.set(dictationLiveInsertion, forKey: Key.dictationLiveInsertion.rawValue) }
-    }
-
     var dictationPlaysSounds: Bool {
         didSet { defaults.set(dictationPlaysSounds, forKey: Key.dictationPlaysSounds.rawValue) }
-    }
-
-    var dictationIdleRelease: DictationIdleRelease {
-        didSet { defaults.set(dictationIdleRelease.rawValue, forKey: Key.dictationIdleRelease.rawValue) }
-    }
-
-    var dictationLanguage: String? {
-        didSet { defaults.set(dictationLanguage, forKey: Key.dictationLanguage.rawValue) }
     }
 
     var notesRendersMarkdown: Bool {
@@ -635,6 +628,11 @@ final class AppSettings {
         didSet { defaults.set(windowWrapsDisplays, forKey: Key.windowWrapsDisplays.rawValue) }
     }
 
+    /// The trackpad's Space swipe is caught and replayed without the slide.
+    var instantTrackpadSwipes: Bool {
+        didSet { defaults.set(instantTrackpadSwipes, forKey: Key.instantTrackpadSwipes.rawValue) }
+    }
+
     var windowKeepsProportions: Bool {
         didSet {
             defaults.set(windowKeepsProportions, forKey: Key.windowKeepsProportions.rawValue)
@@ -738,6 +736,8 @@ final class AppSettings {
         case .hyperKey: adopt(\.hyperKey, from: stored)
         case .hyperKeyIncludesShift: adopt(\.hyperKeyIncludesShift, from: stored)
         case .hyperKeyQuickPress: adopt(\.hyperKeyQuickPress, from: stored)
+        case .hotKeyPausedApps: adopt(\.hotKeyPausedApps, from: stored)
+        case .hotKeyAlwaysOn: adopt(\.hotKeyAlwaysOn, from: stored)
         case .hyperKeySecureInputCompatibility: adopt(\.hyperKeySecureInputCompatibility, from: stored)
         case .emojiSkinTone: adopt(\.emojiSkinTone, from: stored)
         case .emojiGridColumns: adopt(\.emojiGridColumns, from: stored)
@@ -786,6 +786,7 @@ final class AppSettings {
         case .windowGap: adopt(\.windowGap, from: stored)
         case .windowCycle: adopt(\.windowCycle, from: stored)
         case .windowWrapsDisplays: adopt(\.windowWrapsDisplays, from: stored)
+        case .instantTrackpadSwipes: adopt(\.instantTrackpadSwipes, from: stored)
         case .windowKeepsProportions: adopt(\.windowKeepsProportions, from: stored)
         case .windowLayoutsShowInLauncher: adopt(\.windowLayoutsShowInLauncher, from: stored)
         case .windowRoomsShowInLauncher: adopt(\.windowRoomsShowInLauncher, from: stored)
@@ -819,14 +820,10 @@ final class AppSettings {
         case .quickActionsEnabled: adopt(\.quickActionsEnabled, from: stored)
         case .dictationEnabled: adopt(\.dictationEnabled, from: stored)
         case .dictationMode: adopt(\.dictationMode, from: stored)
-        case .dictationModel: adopt(\.dictationModel, from: stored)
         case .dictationMicrophone: adopt(\.dictationMicrophone, from: stored)
         case .dictationDestination: adopt(\.dictationDestination, from: stored)
         case .dictationAdaptsCapitalization: adopt(\.dictationAdaptsCapitalization, from: stored)
-        case .dictationLiveInsertion: adopt(\.dictationLiveInsertion, from: stored)
         case .dictationPlaysSounds: adopt(\.dictationPlaysSounds, from: stored)
-        case .dictationIdleRelease: adopt(\.dictationIdleRelease, from: stored)
-        case .dictationLanguage: adopt(\.dictationLanguage, from: stored)
         case .supportReminders: adopt(\.supportRemindersEnabled, from: stored)
         case .settingsFileEnabled: adopt(\.settingsFileEnabled, from: stored)
         case .iCloudSyncEnabled: adopt(\.iCloudSyncEnabled, from: stored)
@@ -903,6 +900,17 @@ final class AppSettings {
             ?? .none
         hyperKeySecureInputCompatibility = defaults.bool(
             forKey: Key.hyperKeySecureInputCompatibility.rawValue)
+        // Terminals and editors ship paused, until the user first edits the list.
+        hotKeyPausedApps =
+            defaults.stringArray(forKey: Key.hotKeyPausedApps.rawValue)
+            ?? [
+                "com.mitchellh.ghostty", "com.apple.Terminal", "com.googlecode.iterm2",
+                "com.microsoft.VSCode", "dev.zed.Zed", "com.superlogical.rex", "com.t3tools.t3code",
+                "sh.zeron.app"
+            ]
+        hotKeyAlwaysOn =
+            defaults.stringArray(forKey: Key.hotKeyAlwaysOn.rawValue)
+            ?? [HotKeyAction.togglePalette.defaultsKey]
         emojiSkinTone =
             defaults.string(forKey: Key.emojiSkinTone.rawValue).flatMap(EmojiSkinTone.init) ?? .none
         emojiGridColumns =
@@ -942,7 +950,7 @@ final class AppSettings {
             defaults.object(forKey: Key.openOnCursorScreen.rawValue) == nil
             || defaults.bool(forKey: Key.openOnCursorScreen.rawValue)
         autoSwitchInputSourceID = defaults.string(forKey: Key.autoSwitchInputSource.rawValue)
-        paletteDraggable = defaults.bool(forKey: Key.paletteDraggable.rawValue)
+        paletteDraggable = defaults.object(forKey: Key.paletteDraggable.rawValue) as? Bool ?? true
         animationsEnabled =
             defaults.object(forKey: Key.animationsEnabled.rawValue) == nil
             || defaults.bool(forKey: Key.animationsEnabled.rawValue)
@@ -969,9 +977,6 @@ final class AppSettings {
         dictationMode =
             defaults.string(forKey: Key.dictationMode.rawValue)
             .flatMap(DictationMode.init) ?? .toggle
-        dictationModel =
-            defaults.string(forKey: Key.dictationModel.rawValue)
-            .flatMap(DictationModel.init) ?? .redux
         dictationMicrophone = defaults.string(forKey: Key.dictationMicrophone.rawValue)
         dictationDestination =
             defaults.string(forKey: Key.dictationDestination.rawValue)
@@ -979,17 +984,9 @@ final class AppSettings {
         dictationAdaptsCapitalization =
             defaults.object(forKey: Key.dictationAdaptsCapitalization.rawValue) == nil
             || defaults.bool(forKey: Key.dictationAdaptsCapitalization.rawValue)
-        dictationLiveInsertion = defaults.bool(forKey: Key.dictationLiveInsertion.rawValue)
         dictationPlaysSounds =
             defaults.object(forKey: Key.dictationPlaysSounds.rawValue) == nil
             || defaults.bool(forKey: Key.dictationPlaysSounds.rawValue)
-        dictationIdleRelease =
-            defaults.object(forKey: Key.dictationIdleRelease.rawValue)
-            .flatMap { $0 as? Int }
-            .flatMap(DictationIdleRelease.init(rawValue:)) ?? .oneMinute
-        dictationLanguage =
-            defaults.string(forKey: Key.dictationLanguage.rawValue)
-            .flatMap(DictationLanguage.init(rawValue:))?.rawValue
         notesRendersMarkdown =
             defaults.object(forKey: Key.notesRendersMarkdown.rawValue) == nil
             || defaults.bool(forKey: Key.notesRendersMarkdown.rawValue)
@@ -1077,6 +1074,8 @@ final class AppSettings {
         windowWrapsDisplays =
             defaults.object(forKey: Key.windowWrapsDisplays.rawValue) == nil
             || defaults.bool(forKey: Key.windowWrapsDisplays.rawValue)
+        instantTrackpadSwipes =
+            defaults.object(forKey: Key.instantTrackpadSwipes.rawValue) as? Bool ?? true
         windowKeepsProportions =
             defaults.object(forKey: Key.windowKeepsProportions.rawValue) == nil
             || defaults.bool(forKey: Key.windowKeepsProportions.rawValue)

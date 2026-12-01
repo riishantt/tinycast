@@ -15,6 +15,8 @@ extension SettingsBackup {
             hyperKeyIncludesShift: s.hyperKeyIncludesShift,
             hyperKeyQuickPress: s.hyperKeyQuickPress.rawValue,
             hyperKeySecureInputCompatibility: s.hyperKeySecureInputCompatibility,
+            hotKeyPausedApps: s.hotKeyPausedApps,
+            hotKeyAlwaysOn: s.hotKeyAlwaysOn,
             emojiSkinTone: s.emojiSkinTone.rawValue,
             emojiGridColumns: s.emojiGridColumns.rawValue,
             showInMenuBar: s.showInMenuBar,
@@ -56,6 +58,7 @@ extension SettingsBackup {
             windowGap: s.windowGap,
             windowCycle: s.windowCycle.rawValue,
             windowWrapsDisplays: s.windowWrapsDisplays,
+            instantTrackpadSwipes: s.instantTrackpadSwipes,
             windowKeepsProportions: s.windowKeepsProportions,
             windowLayoutsShowInLauncher: s.windowLayoutsShowInLauncher,
             windowRoomsShowInLauncher: s.windowRoomsShowInLauncher,
@@ -217,6 +220,14 @@ extension SettingsBackup {
         }
         if let flag = s.hyperKeySecureInputCompatibility {
             settings.hyperKeySecureInputCompatibility = flag
+            count += 1
+        }
+        if let apps = s.hotKeyPausedApps {
+            settings.hotKeyPausedApps = apps
+            count += 1
+        }
+        if let keys = s.hotKeyAlwaysOn {
+            settings.hotKeyAlwaysOn = keys
             count += 1
         }
         if let raw = s.emojiSkinTone, let tone = EmojiSkinTone(rawValue: raw) {
@@ -384,6 +395,10 @@ extension SettingsBackup {
         }
         if let flag = s.windowWrapsDisplays {
             settings.windowWrapsDisplays = flag
+            count += 1
+        }
+        if let flag = s.instantTrackpadSwipes {
+            settings.instantTrackpadSwipes = flag
             count += 1
         }
         if let flag = s.windowKeepsProportions {

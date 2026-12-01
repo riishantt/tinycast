@@ -48,9 +48,8 @@ The app target builds and embeds `ClipboardTextHelper` under `Contents/Helpers`,
 Build the app scheme to include it; copying only the main executable omits OCR support. The helper's
 executable name stays fixed even when release builds override the app's product name for a channel.
 
-Dictation similarly embeds its Swift/Core ML helper, named `Tinycast Dev Dictation` in Debug and
-`Tinycast Dictation` in Release, in an accessory `.app` bundle without a bundled icon. Model weights
-download on demand; none are app resources.
+Dictation has no helper: it streams to Antigravity from the main app, with the OAuth client read from
+`~/.config/tinycast/antigravity.json` at runtime (see [dictation.md](features/dictation.md)).
 
 ### The dev channel
 

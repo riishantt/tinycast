@@ -26,18 +26,18 @@ final class AppCore {
     let textInjector: TextInjector
     let hotKeys = HotKeyManager()
     let dictationAudioDucker = DictationAudioDucker()
-    @ObservationIgnored private(set) lazy var dictationModels =
-        DictationModelStore(idleRelease: settings.dictationIdleRelease)
     @ObservationIgnored private(set) lazy var hyperKey = HyperKeyManager(
         settings: settings, hotKeys: hotKeys)
     let windowMover = WindowMover()
     let spaceSwitcher = SpaceSwitcher()
+    let swipeOverride = SwipeOverrideTap()
     let inputSourceSwitcher = InputSourceSwitcher()
     let settings: AppSettings
     /// Mirrors settings into settings.json; nil while the Backup pane's switch is off.
     @ObservationIgnored private var settingsFile: SettingsFileRepository?
     @ObservationIgnored private(set) lazy var settingsBindings = makeSettingsBindings()
     @ObservationIgnored private var appearanceObservation: NSKeyValueObservation?
+    @ObservationIgnored private var frontmostAppObserver: NotificationToken?
     /// The last verdict `trackChatRoute` acted on; nil until it has read one.
     @ObservationIgnored private var chatsRunTheirOwnTools: Bool?
     @ObservationIgnored private let iconStyle = IconStyleMonitor()
@@ -97,7 +97,8 @@ final class AppCore {
         palette: palette,
         showMessage: { [unowned self] in self.showMessage($0, tone: $1) }, core: self)
     @ObservationIgnored private(set) lazy var dictationCoordinator = DictationCoordinator(
-        settings: settings, hotKeys: hotKeys, models: dictationModels, injector: textInjector,
+        settings: settings, hotKeys: hotKeys, transcriber: DictationTranscriber(),
+        injector: textInjector,
         audioDucker: dictationAudioDucker,
         confirmEnable: { [unowned self] in
             await self.confirm(
@@ -414,6 +415,7 @@ final class AppCore {
             hotKeys.onDictationPressed = { [weak self] in self?.dictationCoordinator.pressed() }
             hotKeys.onDictationReleased = { [weak self] in self?.dictationCoordinator.released() }
             hotKeys.onDictationCancelled = { [weak self] in self?.dictationCoordinator.cancel() }
+            hotKeys.onDictationTapped = { [weak self] in self?.dictationCoordinator.tapped(double: $0) }
             hotKeys.onRunCommand = { [weak self] id in self?.launcherCoordinator.runCommand(id) }
             hotKeys.onRunCustomCommand = { [weak self] id in
                 self?.customCommandCoordinator.runCustomCommand(id: id)
@@ -465,6 +467,10 @@ final class AppCore {
             SystemActionRunner.onAsyncFailure = { [weak self] id, failure in
                 self?.systemActionCoordinator.presentSystemActionFailure(id: id, failure: failure)
             }
+            applyHotKeyPause()
+            observeFrontmostApp()
+            applySwipeOverride()
+            applyDictationCommands()
             hotKeys.activate()
             trackHotKeyAllowance()
             // After `hotKeys.start`: Secure Input equivalents are built from the loaded bindings.
@@ -674,7 +680,6 @@ final class AppCore {
         if settings.dictationEnabled { dictationCoordinator.prepareForTermination() }
         dictationAudioDucker.restoreImmediately()
         await dictationAudioDucker.waitForTransition()
-        await dictationModels.stop()
     }
 
     /// Idempotent: both switches are tracked, and either one flipping re-runs the whole decision.
@@ -810,7 +815,53 @@ final class AppCore {
         track({ _ = $0.snippetsFolder }, reproject: { $0.applySnippetsFolder() })
     }
 
+    /// An active tap needs Accessibility, so without it the system keeps its own swipe.
+    private func applySwipeOverride() {
+        let wanted = settings.windowManagementEnabled && settings.instantTrackpadSwipes
+        if wanted, Permissions.isAccessibilityTrusted() {
+            swipeOverride.onSwipe = { [weak self] in self?.spaceSwitcher.performSwipe($0) }
+            swipeOverride.start()
+        } else {
+            swipeOverride.stop()
+        }
+    }
+
+    private func applyDictationCommands() {
+        appIndex.setCommandsVisible(
+            [.pasteLastDictation, .retryLastDictation], settings.dictationEnabled)
+    }
+
+    private func applyHotKeyPause() {
+        hotKeys.pausedApps = Set(settings.hotKeyPausedApps)
+        hotKeys.alwaysOnKeys = Set(settings.hotKeyAlwaysOn)
+    }
+
+    /// Shortcuts stand down while a paused app is in front, so it gets its own chords.
+    private func observeFrontmostApp() {
+        hotKeys.frontmostBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let workspace = NSWorkspace.shared.notificationCenter
+        frontmostAppObserver = NotificationToken(
+            workspace.addObserver(
+                forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+            ) { [weak self] note in
+                let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                let bundleID = app?.bundleIdentifier
+                MainActor.assumeIsolated { self?.hotKeys.frontmostBundleID = bundleID }
+            }, center: workspace)
+    }
+
     private func observeFeatureSwitches() {
+        track(
+            {
+                _ = $0.hotKeyPausedApps
+                _ = $0.hotKeyAlwaysOn
+            }, reproject: { $0.applyHotKeyPause() })
+        track(
+            {
+                _ = $0.windowManagementEnabled
+                _ = $0.instantTrackpadSwipes
+            }, reproject: { $0.applySwipeOverride() })
+        track({ _ = $0.dictationEnabled }, reproject: { $0.applyDictationCommands() })
         track(
             { _ = $0.automaticallyCheckForUpdates },
             reproject: { $0.updateCoordinator.applyAutomaticChecking() })
@@ -870,11 +921,6 @@ final class AppCore {
         track(
             aiSettings, { _ = $0.usageMenuBarEnabled },
             reproject: { $0.planUsageCoordinator.applyEnabled() })
-        track(
-            { _ = $0.dictationIdleRelease },
-            reproject: {
-                $0.dictationModels.setIdleRelease($0.settings.dictationIdleRelease)
-            })
         track(
             {
                 _ = $0.aiEnabled

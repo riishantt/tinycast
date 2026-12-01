@@ -54,66 +54,57 @@ struct DictationTests {
         #expect(DictationTextFormatter.stripEcho(text, after: previous) == expected)
     }
 
-    // MARK: Models
+    // MARK: Wire
 
-    @Test(arguments: [
-        (DictationModel.redux, "parakeet-redux"), (.ultra, "parakeet-ultra"),
-        (.qwenSmall, "qwen-0.6b"), (.qwenLarge, "qwen-1.7b")
-    ])
-    func modelInstallsUnderItsOwnFolder(_ model: DictationModel, _ folder: String) {
-        #expect(model.folderName == folder)
+    static func hex(_ data: Data) -> String { data.map { String(format: "%02x", $0) }.joined() }
+
+    /// Byte-for-byte what the server accepted in a recorded session.
+    @Test func framesMatchARecordedSession() {
+        #expect(Self.hex(AicodeWire.activityStart) == "00000000041a022a00")
+        #expect(Self.hex(AicodeWire.activityEnd) == "00000000041a023200")
+        #expect(
+            Self.hex(AicodeWire.setup)
+                == "000000002b0a290a1d" + Self.hex(Data(AicodeWire.model.utf8)) + "2a0432020801" + "42021200")
+        #expect(Self.hex(AicodeWire.pcm([0, 1, -1])) == "0000ff7f0180", "PCM is little-endian Int16")
     }
 
-    @Test(arguments: [(DictationModel.redux, "Parakeet · Redux"), (.ultra, "Parakeet · Ultra")])
-    func modelTitleNamesItsEngine(_ model: DictationModel, _ title: String) {
-        #expect(model.title == title)
+    @Test func wholeFramesComeOutAndAPartialTailStays() {
+        var buffer =
+            Data([0, 0, 0, 0, 2, 0x0a, 0x00, 0, 0, 0, 0, 11])
+            + Data([0x12, 0x09, 0x5a, 0x07, 0x0a, 0x05]) + Data("Hello".utf8) + Data([0, 0])
+        let messages = AicodeWire.takeMessages(from: &buffer)
+        #expect(messages.count == 2)
+        #expect(buffer.count == 2)
+        #expect(AicodeWire.events(in: messages[0]) == [.setupComplete])
+        #expect(AicodeWire.events(in: messages[1]) == [.interim("Hello")])
     }
 
-    @Test(arguments: DictationModel.Family.allCases)
-    func everyEngineOffersAModel(_ family: DictationModel.Family) {
-        #expect(DictationModel.allCases.contains { $0.family == family })
+    @Test func serverEventsDecode() {
+        let final = Data([0x12, 0x09, 0x32, 0x07, 0x0a, 0x05]) + Data("Done.".utf8)
+        #expect(AicodeWire.events(in: final) == [.transcript("Done.")])
+        #expect(AicodeWire.events(in: Data([0x12, 0x02, 0x10, 0x01])) == [.generationComplete])
+        #expect(AicodeWire.events(in: Data([0x12, 0x05, 0x32])).isEmpty, "a truncated message")
     }
 
-    @Test(arguments: DictationModel.allCases)
-    func installationMetadataIsComplete(_ model: DictationModel) {
-        #expect(!model.components.isEmpty)
-        #expect(model.revision.count == 40)
-        #expect(model.requiredFiles.isSuperset(of: model.components))
+    // MARK: Failures
+
+    @Test func grpcStatusesMapToFailures() {
+        #expect(DictationFailure.from(grpcStatus: 16, detail: "") == .signedOut)
+        #expect(DictationFailure.from(grpcStatus: 14, detail: "") == .offline)
+        #expect(
+            DictationFailure.from(grpcStatus: 8, detail: "Your quota will reset after 1m14s.")
+                == .quota(resetIn: 74))
+        let business = "not available for business accounts"
+        #expect(DictationFailure.from(grpcStatus: 7, detail: business) == .notEligible)
     }
 
-    @Test(arguments: DictationModel.allCases)
-    func parakeetDownloadAndInferenceAgree(_ model: DictationModel) throws {
-        guard !model.isQwen else {
-            #expect(model.parakeetConfiguration == nil)
-            return
-        }
-        let configuration = try #require(model.parakeetConfiguration)
-        #expect(model.family == .parakeet)
-        #expect(configuration.blankToken == 8192)
-        #expect(configuration.encoderUsesGPU == (model == .redux))
-        #expect(model.components.contains(configuration.joint + ".mlmodelc"))
+    @Test func aQuotaCountdownReads() {
+        #expect(DictationFailure.resetDelay("reset after 1h2m") == 3720)
+        #expect(DictationFailure.resetDelay("no countdown") == nil)
     }
 
-    // MARK: Settings
-
-    @Test func idleReleaseOffersItsMinutesInOrder() {
-        #expect(DictationIdleRelease.allCases.map(\.rawValue) == [0, 1, 2, 5, 10, 15, 20, 30, 60])
-    }
-
-    @Test(arguments: [
-        (DictationIdleRelease.never, "en_US", "Never"), (.oneHour, "en_US", "1 hour"),
-        (.oneHour, "fr_FR", "1\u{00a0}heure")
-    ])
-    func idleReleaseTitleIsLocalized(_ release: DictationIdleRelease, _ locale: String, _ title: String) {
-        #expect(release.title(locale: Locale(identifier: locale)) == title)
-    }
-
-    @Test(arguments: [("en_US", "English"), ("de_DE", "Englisch")])
-    func languageNameIsLocalized(_ locale: String, _ name: String) {
-        #expect(DictationLanguage.english.displayName(locale: Locale(identifier: locale)) == name)
-    }
-
-    @Test func languagePersistsUnderItsEnglishName() {
-        #expect(DictationLanguage.english.rawValue == "English")
+    @Test func onlyAStaleTokenIsRetried() {
+        #expect(DictationFailure.signedOut.isTransient)
+        #expect(!DictationFailure.quota(resetIn: nil).isTransient)
     }
 }

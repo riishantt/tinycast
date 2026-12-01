@@ -4,10 +4,8 @@ import SwiftUI
 
 struct DictationSettingsView: View {
     @Environment(DictationCoordinator.self) private var coordinator
-    @Environment(MainAppLink.self) private var mainApp
     @Environment(AppSettings.self) private var settings
     @State private var microphones: [AVCaptureDevice] = []
-    @State private var modelSize: Int64?
     @State private var microphoneAccess = Permissions.microphoneAccess()
     var body: some View {
         @Bindable var settings = settings
@@ -16,7 +14,7 @@ struct DictationSettingsView: View {
                 Toggle(isOn: enabledBinding) {
                     SettingsFeatureToggleLabel(
                         anchor: .dictationDictation, title: "Enable Dictation",
-                        subtitle: "Transcribe speech on your Mac with a local model.")
+                        subtitle: "Transcribe speech with Antigravity as you talk.")
                 }
                 if microphoneAccess != .authorized {
                     HStack(alignment: .center, spacing: Theme.Spacing.lg) {
@@ -69,8 +67,9 @@ struct DictationSettingsView: View {
                             issue
                                 ?? String(
                                     localized: """
-                                        Hold a key combination or a single modifier; release it to \
-                                        transcribe. Double taps work in toggle mode.
+                                        Hold to talk and release to transcribe. With a single \
+                                        modifier such as fn, double-tap it to talk hands-free and \
+                                        tap it again to finish.
                                         """)
                         )
                         .font(.caption)
@@ -85,79 +84,29 @@ struct DictationSettingsView: View {
                 }
 
                 Section {
-                    Picker(selection: familyBinding) {
-                        ForEach(DictationModel.Family.allCases) { family in
-                            Text(family.rawValue).tag(family)
+                    LabeledContent {
+                        Button("Show File") {
+                            NSWorkspace.shared.selectFile(
+                                isConfigured ? AntigravityAuth.configURL.path : nil,
+                                inFileViewerRootedAtPath: AntigravityAuth.configURL
+                                    .deletingLastPathComponent().path)
                         }
                     } label: {
-                        SettingsRowTitle(.dictationModel, "Engine")
+                        SettingsRowTitle(.dictationEngine, "Antigravity")
                         Text(
-                            settings.dictationModel.family.summary + " · " + settings.dictationModel.coverage)
-                    }
-                    Picker(selection: $settings.dictationModel) {
-                        ForEach(
-                            DictationModel.allCases.filter { $0.family == settings.dictationModel.family }
-                        ) { model in
-                            Text(model.variantTitle).tag(model)
-                        }
-                    } label: {
-                        SettingsRowTitle(.dictationModel, "Model")
-                        Text(settings.dictationModel.summary)
-                    }
-
-                    let installed = models.isInstalled(settings.dictationModel)
-                    let downloading = models.downloading == settings.dictationModel
-                    if downloading {
-                        DownloadProgressView(models: models) { mainApp.send(.cancelDictationDownload) }
-                    } else {
-                        LabeledContent {
-                            if installed {
-                                Button("Remove") { removeModel(settings.dictationModel) }
-                                    .disabled(
-                                        models.transcribing || models.removing != nil)
-                            } else {
-                                Button("Download") { downloadModel(settings.dictationModel) }
-                                    .disabled(
-                                        models.downloading != nil
-                                            || models.removing == settings.dictationModel)
-                            }
-                        } label: {
-                            Text(
-                                installed
-                                    ? LocalizedStringResource(
-                                        "dictation-model-installed", defaultValue: "Installed")
-                                    : "Not installed")
-                            Text(modelDescription)
-                        }
-                    }
-                    if settings.dictationModel.isQwen, installed {
-                        Picker(selection: languageBinding) {
-                            Text(LocalizedStringResource("dictation-language-auto", defaultValue: "Auto"))
-                                .tag("")
-                            Divider()
-                            ForEach(DictationLanguage.allCases) { language in
-                                Text(language.displayName(locale: .current)).tag(language.rawValue)
-                            }
-                        } label: {
-                            SettingsRowTitle(.dictationModel, "Language")
-                        }
+                            isConfigured
+                                ? String(localized: "Signed in with a saved agy account.")
+                                : String(localized: "Add the sign-in file to start dictating."))
                     }
                 } header: {
-                    SettingsSectionHeader(.dictationModel)
-                }
-
-                Section {
-                    Picker(selection: $settings.dictationIdleRelease) {
-                        ForEach(DictationIdleRelease.allCases) { option in
-                            Text(option.title(locale: .current)).tag(option)
-                        }
-                    } label: {
-                        SettingsRowTitle(.dictationMemory, "Release model from memory")
-                    }
-                } header: {
-                    SettingsSectionHeader(.dictationMemory)
+                    SettingsSectionHeader(.dictationEngine)
                 } footer: {
-                    Text("Releasing it when idle frees memory. The next dictation takes a moment longer.")
+                    Text(
+                        """
+                        Speech streams to Antigravity while you talk, so it needs a connection. \
+                        Paste Last Dictation and Transcribe Last Recording Again take a shortcut \
+                        in Commands.
+                        """)
                 }
 
                 Section {
@@ -177,10 +126,6 @@ struct DictationSettingsView: View {
                         }
                     } label: {
                         SettingsRowTitle(.dictationOutput, "When finished")
-                    }
-                    Toggle(isOn: $settings.dictationLiveInsertion) {
-                        SettingsRowTitle(.dictationOutput, "Insert while recording")
-                        Text("Paste each chunk as you speak, instead of only when finished.")
                     }
                     Toggle(isOn: $settings.dictationAdaptsCapitalization) {
                         SettingsRowTitle(.dictationOutput, "Adapt capitalization")
@@ -213,19 +158,12 @@ struct DictationSettingsView: View {
                 if settings.dictationEnabled { microphones = DictationCapture.microphones }
             }
         }
-        .task(id: settings.dictationEnabled ? settings.dictationModel : nil) {
-            modelSize = nil
-            guard settings.dictationEnabled else { return }
-            mainApp.send(.refreshDictationModels)
-            await refreshModelSize(settings.dictationModel)
-        }
-        .onChange(of: models.installed) {
-            Task { await refreshModelSize(settings.dictationModel) }
-        }
     }
 
-    /// Downloads, removals and the helper run in the main app, which reports their state here.
-    private var models: MainAppStatus.DictationModels { mainApp.status.dictationModels }
+    /// Read on every render: the file sits on this Mac, so Settings needs nothing from the main app.
+    private var isConfigured: Bool {
+        FileManager.default.fileExists(atPath: AntigravityAuth.configURL.path)
+    }
 
     private var enabledBinding: Binding<Bool> {
         Binding(
@@ -239,84 +177,4 @@ struct DictationSettingsView: View {
             set: { settings.dictationMicrophone = $0.isEmpty ? nil : $0 })
     }
 
-    private var familyBinding: Binding<DictationModel.Family> {
-        Binding(
-            get: { settings.dictationModel.family },
-            set: {
-                settings.dictationModel = $0 == .parakeet ? .redux : .qwenSmall
-            })
-    }
-
-    private var languageBinding: Binding<String> {
-        Binding(
-            get: { settings.dictationLanguage ?? "" },
-            set: {
-                settings.dictationLanguage = $0.isEmpty ? nil : $0
-            })
-    }
-
-    private var modelDescription: String {
-        let approximate = Int64(settings.dictationModel.approximateInstalledMegabytes) * 1_000_000
-        return modelSize.map {
-            String(localized: "\(ByteCountFormatter.string(fromByteCount: $0, countStyle: .file)) on disk")
-        } ?? String(localized: "About \(approximate.formatted(.byteCount(style: .file))) on disk")
-    }
-
-    private struct DownloadProgressView: View {
-        let models: MainAppStatus.DictationModels
-        let cancel: () -> Void
-
-        var body: some View {
-            let progress = models.downloadProgress
-            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                LabeledContent {
-                    Button("Cancel", action: cancel)
-                } label: {
-                    Text(title)
-                }
-                if let progress, progress.total > 0 {
-                    ProgressView(value: Double(progress.received), total: Double(progress.total))
-                        .tint(.accentColor)
-                        .accessibilityLabel("Model download progress")
-                    HStack {
-                        let received = progress.received.formatted(.byteCount(style: .file))
-                        let total = progress.total.formatted(.byteCount(style: .file))
-                        Text("\(received) of \(total)")
-                        Spacer()
-                        Text(
-                            Double(progress.received) / Double(progress.total),
-                            format: .percent.precision(.fractionLength(0)))
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                } else {
-                    ProgressView()
-                        .progressViewStyle(.linear)
-                        .accessibilityLabel("Preparing model download")
-                }
-            }
-        }
-
-        private var title: String {
-            guard let progress = models.downloadProgress else {
-                return String(localized: "Preparing download…")
-            }
-            return progress.total > 0 && progress.received >= progress.total
-                ? String(localized: "Finishing download…") : String(localized: "Downloading model…")
-        }
-    }
-
-    private func refreshModelSize(_ model: DictationModel) async {
-        let size = await coordinator.models.installedSize(model)
-        if !Task.isCancelled, settings.dictationModel == model { modelSize = size }
-    }
-
-    private func downloadModel(_ model: DictationModel) {
-        mainApp.send(.downloadDictationModel(model))
-    }
-
-    private func removeModel(_ model: DictationModel) {
-        mainApp.send(.removeDictationModel(model))
-    }
 }

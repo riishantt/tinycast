@@ -67,7 +67,7 @@ final class DictationCapture: DictationCapturing {
         let output = AVCaptureAudioDataOutput()
         output.audioSettings = [
             AVFormatIDKey: kAudioFormatLinearPCM,
-            AVSampleRateKey: DictationWire.sampleRate,
+            AVSampleRateKey: AicodeWire.sampleRate,
             AVNumberOfChannelsKey: 1,
             AVLinearPCMBitDepthKey: 32,
             AVLinearPCMIsFloatKey: true,
@@ -158,11 +158,11 @@ private final class AudioCollector: NSObject, AVCaptureAudioDataOutputSampleBuff
             flags: 0, blockBufferOut: &blockBuffer)
         guard status == noErr, let data = bufferList.mBuffers.mData else { return }
         let count = Int(bufferList.mBuffers.mDataByteSize) / MemoryLayout<Float>.size
-        guard count > 0, samples.count < DictationWire.maximumSamples else { return }
+        guard count > 0, samples.count < AicodeWire.maximumSamples else { return }
         let floats = data.assumingMemoryBound(to: Float.self)
-        let accepted = min(count, DictationWire.maximumSamples - samples.count)
+        let accepted = min(count, AicodeWire.maximumSamples - samples.count)
         samples.append(contentsOf: UnsafeBufferPointer(start: floats, count: accepted))
-        if samples.count == DictationWire.maximumSamples, !reachedLimit {
+        if samples.count == AicodeWire.maximumSamples, !reachedLimit {
             reachedLimit = true
             onLimit()
         }

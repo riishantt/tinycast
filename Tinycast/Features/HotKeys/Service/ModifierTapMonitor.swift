@@ -56,6 +56,8 @@ final class ModifierTapMonitor: HealthCheckable {
     @ObservationIgnored var onHoldPressed: (() -> Void)?
     @ObservationIgnored var onHoldReleased: (() -> Void)?
     @ObservationIgnored var onHoldCancelled: (() -> Void)?
+    /// The hold key pressed and let go before it became a hold; true for the second of two.
+    @ObservationIgnored var onHoldTapped: ((Bool) -> Void)?
 
     /// Set while a recorder captures, so editing a binding can't trigger it.
     var isPaused = false {
@@ -168,6 +170,8 @@ final class ModifierTapMonitor: HealthCheckable {
                 if holding {
                     holding = false
                     onHoldReleased?()
+                } else if !held {
+                    onHoldTapped?(doubleTap)
                 }
                 return
             }

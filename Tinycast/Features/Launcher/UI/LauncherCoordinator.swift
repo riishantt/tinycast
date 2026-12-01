@@ -267,6 +267,15 @@ final class LauncherCoordinator {
         case .settings:
             dismissPalette()
             settingsCoordinator.showSettings()
+        case .pasteLastDictation:
+            dismissPalette()
+            core.dictationCoordinator.pasteLastTranscript()
+        case .retryLastDictation:
+            dismissPalette()
+            core.dictationCoordinator.retryLastRecording()
+        case .resetLauncherPosition:
+            paletteCoordinator.resetPosition()
+            core.showMessage(String(localized: "Launcher moved back to its place"))
         case .about:
             dismissPalette()
             settingsCoordinator.showAbout()

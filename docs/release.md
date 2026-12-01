@@ -84,11 +84,11 @@ A stable run then fans out to a second job, `universal`, which rebuilds the same
 `ARCHS="arm64 x86_64"` and attaches `Tinycast-Universal-<version>.dmg` / `.zip` to the release the
 first job created, then bumps `tinycast-universal`. macOS 26 is the last release that boots on Intel,
 and those Macs need both slices. Both jobs pin `ARCHS` explicitly and assert the slices on _every_
-shipping binary (the app, `ClipboardTextHelper`, `FileIndexHelper` and `Tinycast Dictation`):
+shipping binary (the app, `ClipboardTextHelper` and `FileIndexHelper`):
 trusting `ARCHS_STANDARD` is what shipped a thin arm64 build to Intel users once already, and it
 also keeps the Apple silicon download from silently gaining a slice it never needs. A thin helper
 inside a universal app is the quiet form of the same bug: the app boots on Intel and only clipboard
-OCR or dictation stops working.
+OCR or file search stops working.
 
 Both jobs run in the `release` environment, which holds the signing and notary secrets and deploys
 from `main` only ([signing.md](signing.md#2-the-release-secrets)). After `verify-signature.sh`,
@@ -108,8 +108,6 @@ into Development, then **Deploy Schema Changes** in the CloudKit Console takes i
 ([icloud-sync.md](features/icloud-sync.md#cloudkit)).
 
 Channel builds override `TINYCAST_BUNDLE_IDENTIFIER`, not the target-wide `PRODUCT_BUNDLE_IDENTIFIER`.
-The Dictation helper derives its own identifier with a `.dictation` suffix; signature verification
-checks that its bundle and signing identifiers agree and remain distinct from the main app.
 
 ### Release notes
 

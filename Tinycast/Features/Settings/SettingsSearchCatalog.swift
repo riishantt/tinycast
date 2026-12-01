@@ -165,6 +165,9 @@ enum SettingsSearchCatalog {
             .generalAppearance, "Drag to move the launcher",
             keywords: ["move", "position", "window"]),
         .init(
+            .generalPausedApps, "Pause shortcuts in these apps",
+            keywords: ["terminal", "editor", "conflict", "clash", "disable", "vim", "neovim"]),
+        .init(
             .generalHyperKey, "Hyper Key",
             keywords: ["modifier", "remap", "caps lock", "capslock"]),
         .init(
@@ -363,14 +366,12 @@ enum SettingsSearchCatalog {
         .init(.dictationCommands, "Shortcut behavior"),
         .init(.dictationCommands, "Shortcut"),
         .init(.dictationCommands, "Play sounds", keywords: ["sound", "chime", "beep", "audio", "feedback"]),
-        .init(.dictationModel, "Model"),
-        .init(.dictationModel, "Engine", keywords: ["parakeet", "redux", "ultra", "qwen"]),
-        .init(.dictationModel, "Language"),
-        .init(.dictationMemory, "Release model from memory"),
+        .init(
+            .dictationEngine, "Antigravity",
+            keywords: ["account", "sign in", "wisprlite", "token", "google", "cloud", "engine"]),
         .init(.dictationOutput, "Microphone"),
         .init(.dictationOutput, "When finished"),
-        .init(.dictationOutput, "Adapt capitalization", keywords: ["uppercase", "lowercase", "sentence"]),
-        .init(.dictationOutput, "Insert while recording", keywords: ["live", "streaming", "chunk", "pause"])
+        .init(.dictationOutput, "Adapt capitalization", keywords: ["uppercase", "lowercase", "sentence"])
     ]
 
     private static let fileSearch: [SettingsSearchEntry] = [
@@ -474,6 +475,9 @@ enum SettingsSearchCatalog {
         .init(
             .windowManagementOptions, "Gap between windows",
             keywords: ["padding", "spacing", "margin", "points"]),
+        .init(
+            .windowManagementOptions, "Instant trackpad swipes",
+            keywords: ["spaces", "desktop", "animation", "gesture", "swipe", "instant"]),
         .init(
             .windowManagementOptions, "Wrap around displays",
             keywords: ["next display", "previous display", "monitor", "screens", "loop"]),

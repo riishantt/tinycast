@@ -8,6 +8,8 @@ final class HotKeyManager {
     var onDictationPressed: (() -> Void)?
     var onDictationReleased: (() -> Void)?
     var onDictationCancelled: (() -> Void)?
+    /// The hold key tapped instead of held; true for a double tap.
+    var onDictationTapped: ((Bool) -> Void)?
     var dictationEnabled = false {
         didSet {
             guard dictationEnabled != oldValue else { return }
@@ -73,6 +75,32 @@ final class HotKeyManager {
     }
 
     var isRecording: Bool { recordingAction != nil || isRecordingInSettings }
+
+    /// Apps that get their own chords back: while one is frontmost, combos stand down.
+    var pausedApps: Set<String> = [] {
+        didSet {
+            guard pausedApps != oldValue else { return }
+            applyAppPause()
+        }
+    }
+
+    /// The `defaultsKey`s of combos that keep working inside a paused app.
+    var alwaysOnKeys: Set<String> = [] {
+        didSet { center.keepsRegistered = alwaysOnKeys }
+    }
+
+    /// Every action bound to a key combination, which is all an app pause can stand down.
+    var boundComboActions: [HotKeyAction] {
+        candidateActions.filter { binding(for: $0)?.shortcut != nil }
+    }
+
+    /// Fed by `AppCore` on every app switch, which keeps this file free of AppKit.
+    var frontmostBundleID: String? {
+        didSet {
+            guard frontmostBundleID != oldValue else { return }
+            applyAppPause()
+        }
+    }
 
     let modifierTapMonitor: ModifierTapMonitor
     let capture = ShortcutCaptureSession()
@@ -149,8 +177,14 @@ final class HotKeyManager {
         modifierTapMonitor.onHoldPressed = { [weak self] in self?.perform(.dictation) }
         modifierTapMonitor.onHoldReleased = { [weak self] in self?.onDictationReleased?() }
         modifierTapMonitor.onHoldCancelled = { [weak self] in self?.onDictationCancelled?() }
+        modifierTapMonitor.onHoldTapped = { [weak self] in self?.onDictationTapped?($0) }
         modifierTapMonitor.start()
         syncModifierTaps()
+        applyAppPause()
+    }
+
+    private func applyAppPause() {
+        center.isAppPaused = isActive && frontmostBundleID.map(pausedApps.contains) == true
     }
 
     /// Never pruned at launch: not-installed-yet and gone are indistinguishable there.
