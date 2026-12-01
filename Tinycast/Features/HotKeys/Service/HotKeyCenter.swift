@@ -26,6 +26,8 @@ private func hotKeyCarbonEventHandler(
 @MainActor
 protocol HotKeyRegistering: AnyObject {
     var isPaused: Bool { get set }
+    var isAppPaused: Bool { get set }
+    var keepsRegistered: Set<String> { get set }
     func register(
         id: String, shortcut: KeyShortcut, onKeyDown: @escaping (UInt64) -> Void,
         onKeyUp: (() -> Void)?)
@@ -54,9 +56,32 @@ final class HotKeyCenter: HotKeyRegistering {
     var isPaused = false {
         didSet {
             guard isPaused != oldValue else { return }
-            for key in entries.keys {
-                if isPaused { deactivate(key) } else { activate(key) }
-            }
+            reconcile()
+        }
+    }
+
+    /// While true only `keepsRegistered` stay live, so the frontmost app gets its own chords.
+    var isAppPaused = false {
+        didSet {
+            guard isAppPaused != oldValue else { return }
+            reconcile()
+        }
+    }
+
+    var keepsRegistered: Set<String> = [] {
+        didSet {
+            guard keepsRegistered != oldValue, isAppPaused else { return }
+            reconcile()
+        }
+    }
+
+    private func shouldBeActive(_ id: String) -> Bool {
+        !isPaused && (!isAppPaused || keepsRegistered.contains(id))
+    }
+
+    private func reconcile() {
+        for key in entries.keys {
+            if shouldBeActive(key) { activate(key) } else { deactivate(key) }
         }
     }
 
@@ -71,7 +96,7 @@ final class HotKeyCenter: HotKeyRegistering {
             shortcut: shortcut, onKeyDown: onKeyDown, onKeyUp: onKeyUp,
             carbonID: nextCarbonID, ref: nil)
         idToKey[nextCarbonID] = id
-        if !isPaused { activate(id) }
+        if shouldBeActive(id) { activate(id) }
     }
 
     func unregister(id: String) {
