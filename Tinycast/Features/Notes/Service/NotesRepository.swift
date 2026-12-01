@@ -40,7 +40,7 @@ struct NotesRepository: Sendable {
         try mappedError(at: notesDirectory) {
             try ensureDirectory()
             let keys: Set<URLResourceKey> = [
-                .contentModificationDateKey, .isHiddenKey, .isRegularFileKey,
+                .contentModificationDateKey, .creationDateKey, .isHiddenKey, .isRegularFileKey,
                 .isSymbolicLinkKey
             ]
             return try FileManager.default.contentsOfDirectory(
@@ -61,7 +61,8 @@ struct NotesRepository: Sendable {
                     id: NoteID(rawValue: url.lastPathComponent),
                     title: title,
                     firstLine: NoteTitle.isUnnamed(title) ? firstLine(of: url) : nil,
-                    modifiedAt: values.contentModificationDate ?? .distantPast)
+                    modifiedAt: values.contentModificationDate ?? .distantPast,
+                    createdAt: values.creationDate ?? .distantPast)
             }
             .sorted(by: summaryPrecedes)
         }
@@ -73,8 +74,8 @@ struct NotesRepository: Sendable {
         if let preferredID, summaries.contains(where: { $0.id == preferredID }) {
             return (summaries, try load(preferredID))
         }
-        guard let first = summaries.first else { return (summaries, nil) }
-        return (summaries, try load(first.id))
+        guard let recent = summaries.mostRecentlyEdited else { return (summaries, nil) }
+        return (summaries, try load(recent.id))
     }
 
     func load(_ id: NoteID) throws(Failure) -> NoteDocument {
@@ -125,7 +126,14 @@ struct NotesRepository: Sendable {
             let url = try validatedFileURL(candidate)
             let data = Data(source.utf8)
             try coordinatedWrite(at: url, options: .forReplacing) { coordinatedURL in
-                try data.write(to: try validatedFileURL(coordinatedURL), options: .atomic)
+                let target = try validatedFileURL(coordinatedURL)
+                let created = try? target.resourceValues(forKeys: [.creationDateKey]).creationDate
+                try data.write(to: target, options: .atomic)
+                // An atomic write is a new file, and the switcher orders notes by creation.
+                if let created {
+                    try? FileManager.default.setAttributes(
+                        [.creationDate: created], ofItemAtPath: target.path)
+                }
             }
         }
     }
@@ -256,7 +264,8 @@ struct NotesRepository: Sendable {
     }
 
     private func summaryPrecedes(_ lhs: NoteSummary, _ rhs: NoteSummary) -> Bool {
-        if lhs.modifiedAt != rhs.modifiedAt { return lhs.modifiedAt > rhs.modifiedAt }
+        // Oldest first, so an edit never moves a note: the list reads in the order notes were made.
+        if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
         return lhs.displayTitle.localizedCaseInsensitiveCompare(rhs.displayTitle) == .orderedAscending
     }
 

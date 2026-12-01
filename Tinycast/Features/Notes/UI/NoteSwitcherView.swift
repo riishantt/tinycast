@@ -2,6 +2,7 @@ import SwiftUI
 
 struct NoteSwitcherView: View {
     let onContentHeight: (CGFloat) -> Void
+    let onDragEnded: () -> Void
     @Environment(NotesCoordinator.self) private var notes
     @FocusState private var searchFocused: Bool
 
@@ -58,9 +59,15 @@ struct NoteSwitcherView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear Search")
             }
+            Text(notes.noteCount, format: .number)
+                .font(Theme.Typography.rowTrailing.monospacedDigit())
+                .foregroundStyle(Theme.Colors.textTertiary)
+                .accessibilityHidden(true)
         }
         .padding(.horizontal, Theme.Spacing.xl)
         .frame(height: Theme.Size.noteSearchHeight)
+        // The field keeps its own clicks; the rest of the bar moves the window.
+        .background(WindowDragHandle(onBegan: {}, onEnded: onDragEnded))
     }
 
     @ViewBuilder
@@ -82,9 +89,11 @@ struct NoteSwitcherView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 0) {
+                        let numbers = notes.noteNumbers
                         ForEach(notes.visibleNotes) { summary in
                             NoteSwitcherRow(
                                 summary: summary,
+                                number: numbers[summary.id],
                                 selected: notes.switcherSelection == summary.id,
                                 editing: notes.switcherEditingID == summary.id,
                                 titleDraft: notes.switcherTitleDraftBinding,
@@ -133,6 +142,8 @@ extension View {
 
 private struct NoteSwitcherRow: View {
     let summary: NoteSummary
+    /// The note's place in creation order, which a search keeps rather than renumbering.
+    let number: Int?
     let selected: Bool
     let editing: Bool
     @Binding var titleDraft: String
@@ -153,9 +164,18 @@ private struct NoteSwitcherRow: View {
 
     var body: some View {
         HStack(spacing: Theme.Spacing.lg) {
-            SymbolImage(name: "text.page", size: Theme.Size.noteGlyph)
-                .foregroundStyle(Theme.Colors.textSecondary)
-                .frame(width: Theme.Size.rowIcon, height: Theme.Size.rowIcon)
+            Group {
+                if let number {
+                    Text(number, format: .number)
+                        .font(Theme.Typography.rowTrailing.monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                } else {
+                    SymbolImage(name: "text.page", size: Theme.Size.noteGlyph)
+                }
+            }
+            .foregroundStyle(Theme.Colors.textSecondary)
+            .frame(width: Theme.Size.rowIcon, height: Theme.Size.rowIcon)
             if editing {
                 TextField("Note title", text: $titleDraft)
                     .textFieldStyle(.plain)

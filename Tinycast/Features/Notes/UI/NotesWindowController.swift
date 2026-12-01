@@ -213,6 +213,7 @@ final class NotesWindowController: NSObject, NSWindowDelegate {
             "[": { [weak coordinator] in coordinator?.selectAdjacentNote(by: -1) },
             "]": { [weak coordinator] in coordinator?.selectAdjacentNote(by: 1) }
         ]
+        panel.repeatingCommandChords = ["[", "]"]
         panel.optionCommandChords = [
             "t": { [weak coordinator] in coordinator?.toggleFormattingBar() }
         ]

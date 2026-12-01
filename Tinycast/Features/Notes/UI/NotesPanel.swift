@@ -8,6 +8,8 @@ final class NotesPanel: NSPanel, AnimatedPanel {
     var onDeleteChord: (() -> Bool)?
     /// The ⌘-letter chords this window claims, by lowercased character.
     var commandChords: [String: () -> Void] = [:]
+    /// Those of `commandChords` that keep firing while held, rather than once per press.
+    var repeatingCommandChords: Set<String> = []
     /// The same, for ⌥⌘-letter chords.
     var optionCommandChords: [String: () -> Void] = [:]
     /// False for the heading menu, so the editor keeps its caret, reveal and chords beneath it.
@@ -43,9 +45,15 @@ final class NotesPanel: NSPanel, AnimatedPanel {
     /// The main menu is offered chords first, so this is the fallback for a non-activating panel.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if super.performKeyEquivalent(with: event) { return true }
-        guard !event.isARepeat else { return false }
         let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
         let key = event.charactersIgnoringModifiers?.lowercased()
+        if event.isARepeat {
+            guard modifiers == .command, let key, repeatingCommandChords.contains(key),
+                let chord = commandChords[key]
+            else { return false }
+            chord()
+            return true
+        }
         if modifiers == [.command, .option] {
             guard let key, let chord = optionCommandChords[key] else { return false }
             chord()
