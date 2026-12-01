@@ -18,4 +18,11 @@ enum FavoriteSlots {
     static func digit(at index: Int) -> Character? {
         digits.indices.contains(index) ? digits[index] : nil
     }
+
+    /// Each of the first ten ids' digit, keyed by id, in the order the list shows them.
+    static func slots<ID: Hashable>(for ids: some Sequence<ID>) -> [ID: Character] {
+        var slots: [ID: Character] = [:]
+        for (id, digit) in zip(ids, digits) where slots[id] == nil { slots[id] = digit }
+        return slots
+    }
 }

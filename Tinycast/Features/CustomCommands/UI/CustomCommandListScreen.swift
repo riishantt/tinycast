@@ -8,6 +8,7 @@ struct CustomCommandListScreen: PaletteScreen {
     let openActions: () -> Void
 
     let rows: [CustomCommand]
+    var firstSlotRow: Int? { 0 }
     var primaryActionTitle: String {
         rows.isEmpty ? String(localized: "Create Custom Command") : String(localized: "Run Command")
     }

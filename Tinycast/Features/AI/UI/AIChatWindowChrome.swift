@@ -14,6 +14,9 @@ final class AIChatWindowChrome: NSObject, WindowChrome, NSToolbarDelegate, NSSea
     private let find: ChatFindState
     private weak var window: NSWindow?
     private var keyMonitor: Any?
+    private var flagsMonitor: Any?
+    private var resignKeyObserver: NotificationToken?
+    private var commandHold: Task<Void, Never>?
     private let searchItem: NSSearchToolbarItem
     private let actionsButton: NSButton
 
@@ -43,6 +46,8 @@ final class AIChatWindowChrome: NSObject, WindowChrome, NSToolbarDelegate, NSSea
 
     isolated deinit {
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
+        commandHold?.cancel()
     }
 
     // MARK: - WindowChrome
@@ -177,12 +182,44 @@ final class AIChatWindowChrome: NSObject, WindowChrome, NSToolbarDelegate, NSSea
             guard let self, let window = self.window, event.window === window, window.isKeyWindow,
                 !event.isARepeat
             else { return event }
+            self.noteCommandHeld(false)
             return self.handle(event, in: window) ? nil : event
+        }
+        flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            guard let self, let window = self.window, event.window === window else { return event }
+            let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+            self.noteCommandHeld(window.isKeyWindow && modifiers == [.command])
+            return event
+        }
+        // ⌘ released in another app never reaches this window, so leaving key clears the chords.
+        resignKeyObserver = NotificationToken(
+            NotificationCenter.default.addObserver(
+                forName: NSWindow.didResignKeyNotification, object: window, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.noteCommandHeld(false) }
+            }, center: .default)
+    }
+
+    /// The delay keeps a quick ⌘-chord from flashing the sidebar's chords.
+    private func noteCommandHeld(_ held: Bool) {
+        commandHold?.cancel()
+        commandHold = nil
+        guard held else {
+            if coordinator.sidebarCommandHeld { coordinator.sidebarCommandHeld = false }
+            return
+        }
+        commandHold = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            self?.coordinator.sidebarCommandHeld = true
         }
     }
 
     private func handle(_ event: NSEvent, in window: NSWindow) -> Bool {
         let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        if modifiers == [.command], let index = FavoriteSlots.index(forKeyCode: event.keyCode) {
+            return coordinator.openSidebarSlot(index)
+        }
         let key = (ASCIIKeyboardLayout.character(for: event) ?? event.charactersIgnoringModifiers)?
             .lowercased()
         switch (modifiers, key) {

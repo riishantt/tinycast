@@ -29,6 +29,18 @@ enum PaletteMode: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Lists whose first ten rows answer ⌘1…⌘0, with the chords shown while ⌘ is held.
+    var numbersRows: Bool {
+        switch self {
+        case .launcher, .clipboard, .emoji, .aiHistory, .calculatorHistory, .fileSearch, .menuSearch,
+            .switchWindows, .rooms, .schedule, .customCommands, .quicklinks, .snippets:
+            true
+        case .ai, .roomWindows, .eventEditor, .customCommandEditor, .meetingDetails, .uninstall,
+            .quicklinkEditor, .snippetEditor, .dictionary, .extensionCommand:
+            false
+        }
+    }
+
     var isNativeEditor: Bool {
         self == .snippetEditor || self == .quicklinkEditor || self == .eventEditor
             || self == .customCommandEditor

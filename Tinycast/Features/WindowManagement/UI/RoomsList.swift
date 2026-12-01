@@ -12,14 +12,15 @@ struct RoomsList: View {
     private var firstRowSelected: Bool { selectedID != nil && selectedID == rows.first?.id }
 
     var body: some View {
-        ScrollViewReader { proxy in
+        let slots = FavoriteSlots.slots(for: rows.map(\.id))
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(rows) { row in
                         RoomRowView(
                             row: row, selected: row.id == selectedID,
                             isCurrent: row.room?.id == currentRoomID,
-                            layout: row.room.map(layout)
+                            layout: row.room.map(layout), slot: slots[row.id]
                         )
                         .selectionFrame(row.id == selectedID)
                         .contentShape(Rectangle())
@@ -45,6 +46,7 @@ private struct RoomRowView: View {
     let isCurrent: Bool
     /// Nil for the rows that make or edit a room rather than enter one.
     let layout: RoomLayoutKind?
+    let slot: Character?
     @State private var hovered = false
 
     private var fill: Color {
@@ -106,6 +108,7 @@ private struct RoomRowView: View {
                     if selected { KeyCapChip(text: "⇥", style: .outline) }
                 }
             }
+            SlotChordReveal(slot: slot)
         }
         .padding(.horizontal, metrics.spacing.md)
         .padding(.vertical, metrics.spacing.sm)

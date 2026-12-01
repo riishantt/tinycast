@@ -8,6 +8,7 @@ struct RoomsScreen: PaletteScreen {
     let vm: PaletteState
 
     var rows: [RoomRow] { coordinator.rows(for: vm.query) }
+    var firstSlotRow: Int? { 0 }
 
     var primaryActionTitle: String {
         switch row(at: vm.selection) {

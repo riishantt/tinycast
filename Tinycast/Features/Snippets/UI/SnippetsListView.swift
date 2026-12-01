@@ -42,6 +42,7 @@ struct SnippetsList: View {
 
     var body: some View {
         let rows = rows
+        let slots = FavoriteSlots.slots(for: results.map(\.id))
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -50,7 +51,9 @@ struct SnippetsList: View {
                         case .header(let title):
                             SectionHeader(title: title, isFirst: row.id == rows.first?.id)
                         case .item(let record):
-                            SnippetRow(record: record, selected: record.id == selectedID)
+                            SnippetRow(
+                                record: record, selected: record.id == selectedID,
+                                slot: slots[record.id])
                                 .selectionFrame(record.id == selectedID)
                                 .contentShape(Rectangle())
                                 .onTapGesture { onSelect(record) }
@@ -84,6 +87,7 @@ private struct SnippetRow: View {
     @Environment(HotKeyManager.self) private var hotKeys
     let record: StoredSnippet
     let selected: Bool
+    let slot: Character?
     @State private var hovered = false
 
     private var fill: Color {
@@ -113,6 +117,7 @@ private struct SnippetRow: View {
                     }
                 }
             }
+            SlotChordReveal(slot: slot)
         }
         .padding(.horizontal, metrics.spacing.md)
         .padding(.vertical, metrics.spacing.sm)

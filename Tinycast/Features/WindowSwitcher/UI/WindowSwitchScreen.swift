@@ -5,6 +5,7 @@ struct WindowSwitchScreen: PaletteScreen {
     let core: AppCore
 
     var rows: [WindowSwitchEntry] { session.filtered }
+    var firstSlotRow: Int? { 0 }
 
     var primaryActionTitle: String { String(localized: "Switch to Window") }
 

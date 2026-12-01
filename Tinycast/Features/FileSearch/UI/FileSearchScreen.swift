@@ -9,6 +9,7 @@ struct FileSearchScreen: PaletteScreen {
     private var metrics: InterfaceMetrics { core.settings.interfaceSize.metrics }
 
     var rows: [FileSearchResult] { session.results }
+    var firstSlotRow: Int? { 0 }
 
     private var isShowingRecents: Bool {
         vm.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

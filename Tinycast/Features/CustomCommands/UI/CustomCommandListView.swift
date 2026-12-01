@@ -10,11 +10,12 @@ struct CustomCommandList: View {
     let onActions: (CustomCommand) -> Void
 
     var body: some View {
-        ScrollViewReader { proxy in
+        let slots = FavoriteSlots.slots(for: results.map(\.id))
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(results, id: \.id.uuidString) { command in
-                        Row(command: command, selected: command.id == selectedID)
+                        Row(command: command, selected: command.id == selectedID, slot: slots[command.id])
                             .selectionFrame(command.id == selectedID)
                             .contentShape(Rectangle())
                             .onTapGesture { onSelect(command) }
@@ -46,6 +47,7 @@ struct CustomCommandList: View {
         @Environment(HotKeyManager.self) private var hotKeys
         let command: CustomCommand
         let selected: Bool
+        let slot: Character?
         @State private var hovered = false
 
         private var fill: Color {
@@ -73,6 +75,7 @@ struct CustomCommandList: View {
                         }
                     }
                 }
+                SlotChordReveal(slot: slot)
             }
             .padding(.horizontal, metrics.spacing.md)
             .padding(.vertical, metrics.spacing.sm)

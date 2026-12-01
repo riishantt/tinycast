@@ -9,6 +9,7 @@ struct SnippetsScreen: PaletteScreen {
     let openActions: () -> Void
 
     var rows: [StoredSnippet] { store.browserRows(matching: vm.query) }
+    var firstSlotRow: Int? { 0 }
 
     private var defaultAction: SnippetDefaultAction { core.settings.snippetDefaultAction }
 

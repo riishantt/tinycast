@@ -1470,7 +1470,11 @@ struct RootPaletteView: View {
     /// For the chords the panel hands over as tokens, which work while a menu is open.
     private func performShortcut(_ shortcut: PaletteShortcut) {
         let screen = screen
-        _ = screen.perform(shortcut, at: selection(in: screen))
+        if screen.perform(shortcut, at: selection(in: screen)) { return }
+        guard case .favoriteSlot(let index) = shortcut, let first = screen.firstSlotRow else { return }
+        let row = first + index
+        guard row < screen.rows.count else { return }
+        screen.activate(at: row)
     }
 
     /// A ring hop leaves a step back — except the hop closing the ring on the launcher, its root.

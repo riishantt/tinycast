@@ -6,6 +6,10 @@ import SwiftUI
 @Observable
 final class AIChatCoordinator {
     let chats: AIChatSurfacesState
+    /// The sidebar's filter, held here so ⌘1…⌘0 count the rows the sidebar actually shows.
+    var sidebarQuery = ""
+    /// True while ⌘ alone is held in the window, which trades each top row's glyph for its chord.
+    var sidebarCommandHeld = false
     private let settings: AppSettings
     private let appIndex: AppIndex
     private let paletteCoordinator: PaletteCoordinator
@@ -136,7 +140,17 @@ final class AIChatCoordinator {
         }
     }
 
-    /// The sidebar's filter is the view's own state, so ⌃Tab walks every saved chat.
+    var sidebarConversations: [ChatConversation] { history.search(sidebarQuery).pinnedFirst }
+
+    /// ⌘1…⌘0: the sidebar's rows as it shows them, filter included.
+    func openSidebarSlot(_ index: Int) -> Bool {
+        let conversations = sidebarConversations
+        guard conversations.indices.contains(index) else { return false }
+        openChat(id: conversations[index].id)
+        return true
+    }
+
+    /// ⌃Tab walks every saved chat, whatever the sidebar's filter hides.
     func openAdjacentChat(step: Int) {
         guard
             let target = history.conversations.pinnedFirst.adjacent(

@@ -473,8 +473,7 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
             }
             guard Self.commandCharacter(from: event) != nil else { return false }
             let mode = self.core.palette.mode
-            if mode == .launcher || mode == .clipboard || mode == .emoji,
-                let index = FavoriteSlots.index(forKeyCode: event.keyCode)
+            if mode.numbersRows, let index = FavoriteSlots.index(forKeyCode: event.keyCode)
             {
                 self.core.palette.noteFavoriteSlot(index)
                 return true
@@ -507,6 +506,15 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
     func applyCollapsed(_ collapsed: Bool) {
         guard let panel else { return }
         positionPanel(panel, collapsed: collapsed)
+    }
+
+    /// Forgets every display's dragged position, and moves an open panel back home at once.
+    func resetPosition() {
+        core.settings.palettePositions = [:]
+        core.settings.paletteExpandedCenterDisplays = []
+        anchor = nil
+        guard let panel, panel.isVisible else { return }
+        positionPanel(panel, collapsed: core.paletteCoordinator.paletteIsCollapsed)
     }
 
     /// A new width invalidates the placement the cached anchor encoded, so re-resolve it.

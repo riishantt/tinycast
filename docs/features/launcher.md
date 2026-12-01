@@ -743,14 +743,16 @@ favorites and keeps its selection when one is toggled.
 
 `FavoriteSlots` (`Launcher/Model/FavoriteSlots.swift`) defines ten local palette slots: **⌘1…⌘9 then
 ⌘0**. They match the physical number row, not the character produced by the current keyboard layout,
-so the same positions work on QWERTY and AZERTY. The same slots address pinned Clipboard entries in
-that screen; the eleventh favorite is still listed and reorderable, and simply has no slot.
+so the same positions work on QWERTY and AZERTY. **The slots are the first ten rows ↵ can run, in the
+order the list shows them**: favorites first, then whatever section follows, and with a query, the
+results. The lead card takes none. `LauncherList.slots(for:)` numbers the rows and
+`LauncherScreen.launchFavorite` runs the same flat index, so the two cannot disagree.
 
-Both palette sizes serve the chords from the same prefix, because `paletteIsCollapsed` already
-requires an empty query: **compact implies empty implies `pinnedFavorites` is the visible section**. That
-is why `LauncherScreen.pinnedFavorites` feeds the chords and the numbered rows alike, rather than
-the compact bar re-deriving an empty-query order of its own. The compact bar draws no favorites, yet
-every slot still launches one.
+Every other palette list does the same through `PaletteScreen.firstSlotRow`: a screen that returns a
+row index there gets ⌘1…⌘0 from `RootPaletteView.performShortcut` without handling the slot itself,
+and its list draws `SlotChordReveal` on the first ten rows. `PaletteMode.numbersRows` says which modes
+the panel intercepts the chords for; editors and extension screens stay out. The AI Chat window's
+sidebar and the Notes switcher carry their own copies, since neither lives in the palette.
 
 Holding ⌘ swaps each numbered row's kind label for its chord. `PalettePanel` publishes the modifier
 into `PaletteState.commandHeld` from `.flagsChanged` and clears it in `resignKey`, not in `prepare`,

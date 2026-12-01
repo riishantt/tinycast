@@ -21,12 +21,12 @@ struct CalculatorHistoryList: View {
     private enum Row: Identifiable {
         case header(String)
         case calc(CalcResult)
-        case entry(CalcHistoryEntry)
+        case entry(CalcHistoryEntry, slot: Character?)
         var id: String {
             switch self {
             case .header(let title): return "header-" + title
             case .calc: return CalculatorHistoryList.calcRowID
-            case .entry(let entry): return entry.id.uuidString
+            case .entry(let entry, _): return entry.id.uuidString
             }
         }
     }
@@ -44,13 +44,13 @@ struct CalculatorHistoryList: View {
         var rows: [Row] = []
         if let calc { rows = [.header(String(localized: "Calculator")), .calc(calc)] }
         var currentBucket: DateBucket?
-        for entry in results {
+        for (index, entry) in results.enumerated() {
             let bucket = DateBucket(for: entry.createdAt)
             if bucket != currentBucket {
                 rows.append(.header(bucket.title))
                 currentBucket = bucket
             }
-            rows.append(.entry(entry))
+            rows.append(.entry(entry, slot: FavoriteSlots.digit(at: index)))
         }
         return rows
     }
@@ -71,8 +71,8 @@ struct CalculatorHistoryList: View {
                                 .onRightClick(perform: onCalcActions)
                                 .padding(.bottom, metrics.spacing.xs)
                                 .selectionFrame(calcSelected)
-                        case .entry(let entry):
-                            CalcHistoryRow(entry: entry, selected: entry.id == selectedID)
+                        case .entry(let entry, let slot):
+                            CalcHistoryRow(entry: entry, selected: entry.id == selectedID, slot: slot)
                                 .selectionFrame(entry.id == selectedID)
                                 .contentShape(Rectangle())
                                 .onTapGesture { onSelect(entry) }
@@ -107,6 +107,7 @@ private struct CalcHistoryRow: View {
     @Environment(AppCore.self) private var core
     let entry: CalcHistoryEntry
     let selected: Bool
+    let slot: Character?
     @State private var hovered = false
 
     private var format: CalcNumberFormat { core.calcNumberFormat }
@@ -133,6 +134,7 @@ private struct CalcHistoryRow: View {
             Text(format.localized(entry.result))
                 .font(metrics.typography.rowTitle.weight(.semibold))
                 .lineLimit(1)
+            SlotChordReveal(slot: slot)
         }
         .padding(.horizontal, metrics.spacing.md)
         .padding(.vertical, metrics.spacing.sm)

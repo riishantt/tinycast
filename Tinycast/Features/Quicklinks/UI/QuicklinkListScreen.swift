@@ -10,6 +10,7 @@ struct QuicklinkListScreen: PaletteScreen {
     let openArgumentOptions: (String) -> Void
 
     var rows: [Quicklink] { store.enabled(matching: vm.query) }
+    var firstSlotRow: Int? { 0 }
 
     var primaryActionTitle: String { String(localized: "Open Quicklink") }
 

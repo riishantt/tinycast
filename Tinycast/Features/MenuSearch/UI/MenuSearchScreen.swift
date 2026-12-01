@@ -7,6 +7,7 @@ struct MenuSearchScreen: PaletteScreen {
     let openActions: () -> Void
 
     var rows: [MenuSearchItem] { session.filtered }
+    var firstSlotRow: Int? { 0 }
 
     var primaryActionTitle: String { String(localized: "Activate Menu Item") }
 

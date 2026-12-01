@@ -25,6 +25,9 @@ struct CalculatorHistoryScreen: PaletteScreen {
     /// History is stored canonical, so a localized query is searched in the same spelling.
     private var entries: [CalcHistoryEntry] { history.search(format.canonical(vm.query) ?? vm.query) }
 
+    /// The live answer leads unnumbered; ⌘1 is the newest saved calculation.
+    var firstSlotRow: Int? { calc == nil ? 0 : 1 }
+
     var rows: [Row] {
         let entries = entries.map(Row.entry)
         guard let calc else { return entries }

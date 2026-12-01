@@ -12,12 +12,12 @@ struct ChatHistoryList: View {
 
     private enum Row: Identifiable {
         case header(String)
-        case conversation(ChatConversation)
+        case conversation(ChatConversation, slot: Character?)
 
         var id: String {
             switch self {
             case .header(let title): return "header-" + title
-            case .conversation(let conversation): return conversation.id.uuidString
+            case .conversation(let conversation, _): return conversation.id.uuidString
             }
         }
     }
@@ -29,13 +29,13 @@ struct ChatHistoryList: View {
     private var rows: [Row] {
         var rows: [Row] = []
         var currentBucket: DateBucket?
-        for conversation in results {
+        for (index, conversation) in results.enumerated() {
             let bucket = DateBucket(for: conversation.updatedAt)
             if bucket != currentBucket {
                 rows.append(.header(bucket.title))
                 currentBucket = bucket
             }
-            rows.append(.conversation(conversation))
+            rows.append(.conversation(conversation, slot: FavoriteSlots.digit(at: index)))
         }
         return rows
     }
@@ -49,10 +49,11 @@ struct ChatHistoryList: View {
                         switch row {
                         case .header(let title):
                             SectionHeader(title: title, isFirst: row.id == rows.first?.id)
-                        case .conversation(let conversation):
+                        case .conversation(let conversation, let slot):
                             ChatHistoryRow(
                                 conversation: conversation,
-                                selected: conversation.id == selectedID
+                                selected: conversation.id == selectedID,
+                                slot: slot
                             )
                             .selectionFrame(conversation.id == selectedID)
                             .contentShape(Rectangle())
@@ -87,6 +88,7 @@ private struct ChatHistoryRow: View {
     @Environment(\.metrics) private var metrics
     let conversation: ChatConversation
     let selected: Bool
+    let slot: Character?
     @State private var hovered = false
 
     private var fill: Color {
@@ -111,9 +113,11 @@ private struct ChatHistoryRow: View {
                 }
             }
             Spacer(minLength: 0)
-            Text(conversation.updatedAt.formatted(date: .omitted, time: .shortened))
-                .font(metrics.typography.keyCap)
-                .foregroundStyle(Theme.Colors.textTertiary)
+            SlotChordReveal(slot: slot) {
+                Text(conversation.updatedAt.formatted(date: .omitted, time: .shortened))
+                    .font(metrics.typography.keyCap)
+                    .foregroundStyle(Theme.Colors.textTertiary)
+            }
         }
         .padding(.horizontal, metrics.spacing.md)
         .padding(.vertical, metrics.spacing.sm)

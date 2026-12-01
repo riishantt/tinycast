@@ -309,8 +309,9 @@ width; a dragged one keeps its stored horizontal centre unless the wider bar no 
 
 ### Drag to reposition
 
-**Drag to reposition** (`AppSettings.paletteDraggable`, off by default) is the only thing that moves a
-panel already on screen. `WindowDragHandle` claims mouse-down on the top strip and on the header's
+**Drag to reposition** (`AppSettings.paletteDraggable`, on by default) is the only thing that moves a
+panel already on screen. The **Reset Launcher Position** command forgets every display's stored
+position and moves an open panel straight back home. `WindowDragHandle` claims mouse-down on the top strip and on the header's
 margins and inter-item gaps (`RootPaletteView.headerGutter`): everywhere in the header no control
 occupies. The launcher magnifier is a handle too. The search field is one **only while it is empty**:
 `EmptyFieldDragHandle` declines the hit-test outright the moment there is text to select, or marked
@@ -611,9 +612,9 @@ handled in `PalettePanel.sendEvent` before `super` hands the event to the respon
 - **A bare backspace**: the field editor consumes it as an edit (`onBareBackspace`).
 - **Chords with no main menu item**: ⌘w, which an app with a menu bar would never see here.
 - **The physical number-row slots.** `FavoriteSlots` matches ⌘1…⌘0 by key code before fixed command
-  chords, then publishes the resolved position to the active screen. Only the launcher and clipboard
-  screens intercept these slots; other screens keep their own ⌘-number shortcuts. The compact bar
-  shows no favorites, but its slots still launch them.
+  chords, then publishes the resolved position to the active screen, for every mode
+  `PaletteMode.numbersRows` lists. A screen either handles the slot itself or names its
+  `firstSlotRow` and lets the palette run that row (see [launcher.md](launcher.md#-digit-slots)).
 - **Chords AppKit has already bound to a selector.** `⌘.` is the one that bites: AppKit binds it to
   `cancelOperation:` alongside Escape, so `interpretKeyEvents` hands it to the field editor and
   `onKeyPress(keys: ["."])` never fires. Pin (⌘.) therefore arrives through `onCommandShortcut`,

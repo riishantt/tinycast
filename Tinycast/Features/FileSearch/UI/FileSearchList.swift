@@ -21,8 +21,10 @@ struct FileSearchList: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     SectionHeader(title: title, isFirst: true)
-                    ForEach(results) { result in
-                        FileSearchRow(result: result, selected: result.id == selectedID)
+                    ForEach(Array(results.enumerated()), id: \.element.id) { index, result in
+                        FileSearchRow(
+                            result: result, selected: result.id == selectedID,
+                            slot: FavoriteSlots.digit(at: index))
                             .selectionFrame(result.id == selectedID)
                             .contentShape(Rectangle())
                             .onRowClick(

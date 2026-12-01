@@ -51,7 +51,8 @@ struct MenuSearchList: View {
     private var iconKey: String { "\(iconURL?.path ?? "")|\(iconStamp)" }
 
     var body: some View {
-        ScrollViewReader { proxy in
+        let slots = FavoriteSlots.slots(for: items.map(\.id))
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(sections) { section in
@@ -59,7 +60,7 @@ struct MenuSearchList: View {
                         ForEach(section.items) { item in
                             MenuSearchRow(
                                 item: item, path: isSearching ? item.menuPath : item.submenuPath,
-                                icon: icon, selected: item.id == selectedID
+                                icon: icon, selected: item.id == selectedID, slot: slots[item.id]
                             )
                             .selectionFrame(item.id == selectedID)
                             .contentShape(Rectangle())
@@ -97,6 +98,7 @@ private struct MenuSearchRow: View {
     let path: String
     let icon: NSImage?
     let selected: Bool
+    let slot: Character?
     @State private var hovered = false
 
     private var fill: Color {
@@ -136,6 +138,7 @@ private struct MenuSearchRow: View {
                     }
                 }
             }
+            SlotChordReveal(slot: slot)
         }
         .padding(.horizontal, metrics.spacing.md)
         .padding(.vertical, metrics.spacing.sm)

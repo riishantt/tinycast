@@ -44,6 +44,7 @@ struct QuicklinkList: View {
 
     var body: some View {
         let rows = rows
+        let slots = FavoriteSlots.slots(for: results.map(\.id))
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -53,7 +54,8 @@ struct QuicklinkList: View {
                             SectionHeader(title: title, isFirst: row.id == rows.first?.id)
                         case .item(let quicklink):
                             QuicklinkRow(
-                                quicklink: quicklink, selected: quicklink.id == selectedID
+                                quicklink: quicklink, selected: quicklink.id == selectedID,
+                                slot: slots[quicklink.id]
                             )
                             .selectionFrame(quicklink.id == selectedID)
                             .contentShape(Rectangle())
@@ -87,6 +89,7 @@ private struct QuicklinkRow: View {
     @Environment(\.metrics) private var metrics
     let quicklink: Quicklink
     let selected: Bool
+    let slot: Character?
     @Environment(HotKeyManager.self) private var hotKeys
     @State private var hovered = false
 
@@ -126,6 +129,7 @@ private struct QuicklinkRow: View {
                     }
                 }
             }
+            SlotChordReveal(slot: slot)
         }
         .padding(.horizontal, metrics.spacing.md)
         .padding(.vertical, metrics.spacing.sm)
