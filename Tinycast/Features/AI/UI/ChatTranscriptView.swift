@@ -27,6 +27,10 @@ struct ChatTranscriptView: View {
     var find: ChatFindHighlight?
     /// Cleared when the reader scrolls up, so a streaming reply stops dragging them back down.
     @State private var followsTail = true
+    /// The question just sent, held at the top so its answer is read from its first line.
+    @State private var heldQuestion: UUID?
+    @State private var isAtEnd = true
+    @State private var viewportHeight: CGFloat = 0
 
     /// Below this a backward move is momentum settling, not the reader asking for the wheel.
     private static let deliberateScroll: CGFloat = 2
@@ -67,6 +71,10 @@ struct ChatTranscriptView: View {
                     Color.clear
                         .frame(height: metrics.spacing.xxs)
                         .id("ai-transcript-tail")
+                    // Room under a short reply, or its question could never reach the top.
+                    if heldQuestion != nil {
+                        Color.clear.frame(height: max(0, viewportHeight - metrics.spacing.xxl * 2))
+                    }
                 }
                 .padding(.top, metrics.spacing.xl)
                 .padding(
@@ -91,6 +99,9 @@ struct ChatTranscriptView: View {
                         + geometry.contentInsets.top
                         >= geometry.contentSize.height - metrics.spacing.chatFollowTailSlack)
             } action: { old, new in
+                isAtEnd = new.atEnd
+                viewportHeight = new.container
+                guard heldQuestion == nil else { return }
                 // The offset is the only signal every device gives; the end wins, tested first
                 if new.atEnd {
                     followsTail = true
@@ -101,9 +112,21 @@ struct ChatTranscriptView: View {
                     followsTail = false
                 }
             }
-            .onChange(of: messages.count) {
-                followsTail = true
-                follow(proxy, always: true)
+            .onChange(of: messages.count) { old, new in
+                guard new == old + 2, let question = sentQuestion else {
+                    heldQuestion = nil
+                    followsTail = true
+                    follow(proxy, always: true)
+                    return
+                }
+                heldQuestion = question
+                followsTail = false
+                // Next turn: the new rows have no frames to scroll to in this same update.
+                Task { @MainActor in
+                    withAnimation(.easeOut(duration: Theme.Duration.chatFooter)) {
+                        proxy.scrollTo(question, anchor: .top)
+                    }
+                }
             }
             .onChange(of: find?.current) { _, current in
                 guard current != nil else { return }
@@ -118,14 +141,16 @@ struct ChatTranscriptView: View {
             .onChange(of: messages) { follow(proxy, always: false) }
             .onChange(of: usage) { follow(proxy, always: false) }
             .overlay(alignment: .bottom) {
+                let hidden = followsTail || isAtEnd
                 ResumeFollowingButton {
+                    heldQuestion = nil
                     followsTail = true
                     follow(proxy, always: true)
                 }
                 .padding(.bottom, metrics.spacing.lg)
-                .opacity(followsTail ? 0 : 1)
-                .allowsHitTesting(!followsTail)
-                .animation(.easeOut(duration: Theme.Duration.chatFooter), value: followsTail)
+                .opacity(hidden ? 0 : 1)
+                .allowsHitTesting(!hidden)
+                .animation(.easeOut(duration: Theme.Duration.chatFooter), value: hidden)
             }
         }
     }
@@ -136,9 +161,18 @@ struct ChatTranscriptView: View {
             query: find.query, current: find.current?.messageID == id ? find.current : nil)
     }
 
-    /// A sent message always comes into view; a growing reply only while the reader is at the end.
+    /// A send ends on a reply just started, whose question is the message before it.
+    private var sentQuestion: UUID? {
+        guard messages.count >= 2, let reply = messages.last, reply.role == .assistant,
+            reply.state == .streaming
+        else { return nil }
+        let question = messages[messages.count - 2]
+        return question.role == .user ? question.id : nil
+    }
+
+    /// A reopened chat lands on its end; a growing reply follows only while the reader is there.
     private func follow(_ proxy: ScrollViewProxy, always: Bool) {
-        guard always || followsTail else { return }
+        guard always || (followsTail && heldQuestion == nil) else { return }
         proxy.scrollTo("ai-transcript-tail", anchor: .bottom)
     }
 }

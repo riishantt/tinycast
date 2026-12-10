@@ -739,8 +739,9 @@ window, and every chat action either surface sends) is the nineteenth feature co
   long equation shrinks to fit rather than running off the edge.
 - Return sends, ⇧↩ breaks the line, and a Japanese IME's Return confirms its text without sending.
 - Drop a PDF on the pane with a text-only model selected: the HUD refuses it, as a paste would.
-- A long reply streams with the transcript pinned to its end, through a growing composer, a window
-  resize and the chips arriving; scrolling up stops it at once, and Jump to Latest resumes it.
+- Sending scrolls the question to the top and holds it there while the reply streams in below, so
+  the answer is read from its first line; Jump to Latest pins the transcript to the end again,
+  through a growing composer, a window resize and the chips arriving, and scrolling up stops that.
 - A reasoning fold ends on its last line of text, with no empty stretch under it, in both surfaces.
 - Suggested replies are leading-aligned glass capsules, and wrapped rows start at the same edge.
   Source chips under a cited reply match them, the number first in its own disc.
