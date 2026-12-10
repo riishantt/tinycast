@@ -215,6 +215,22 @@ final class NotesStore {
         }
     }
 
+    /// The list reorders at once; the saved order follows on a background write.
+    func move(_ id: NoteID, onto target: NoteID) async {
+        let current = summaries.map(\.id)
+        let ids = NoteManualOrder.moving(id, onto: target, in: current)
+        guard ids != current else { return }
+        let byID = Dictionary(summaries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        summaries = ids.compactMap { byID[$0] }
+        let repository = repository
+        let result = await detached {
+            try repository.writeOrder(ids)
+        } recover: {
+            repository.notesDirectory
+        }
+        if case .failure(let failure) = result { publish(.operation(failure)) }
+    }
+
     @discardableResult
     func trash(_ id: NoteID) async -> Bool {
         guard await flush() else { return false }

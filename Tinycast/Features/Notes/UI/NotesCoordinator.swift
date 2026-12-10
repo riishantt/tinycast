@@ -176,6 +176,17 @@ final class NotesCoordinator {
         core.deepLinkCoordinator.copyLink(toNote: id)
     }
 
+    /// Only the whole list reorders: a search ranks its own results.
+    var canReorderNotes: Bool {
+        store.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    func moveNote(_ id: NoteID, onto target: NoteID) {
+        guard canReorderNotes else { return }
+        // Not `runOperation`: a drag must never cancel a rename or trash still in flight.
+        Task { [store] in await store.move(id, onto: target) }
+    }
+
     func openSwitcher() {
         guard settings.notesEnabled, store.isLoaded else { return }
         closeHeadingMenu()
