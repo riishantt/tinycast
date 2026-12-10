@@ -43,7 +43,7 @@ struct NotesRepository: Sendable {
                 .contentModificationDateKey, .creationDateKey, .isHiddenKey, .isRegularFileKey,
                 .isSymbolicLinkKey
             ]
-            return try FileManager.default.contentsOfDirectory(
+            let created = try FileManager.default.contentsOfDirectory(
                 at: notesDirectory,
                 includingPropertiesForKeys: Array(keys),
                 options: [.skipsHiddenFiles]
@@ -65,6 +65,22 @@ struct NotesRepository: Sendable {
                     createdAt: values.creationDate ?? .distantPast)
             }
             .sorted(by: summaryPrecedes)
+            return NoteManualOrder.apply(readOrder(), to: created)
+        }
+    }
+
+    private var orderURL: URL { notesDirectory.appending(path: NoteManualOrder.fileName) }
+
+    /// A missing or garbled file is no order at all, never a failed listing.
+    func readOrder() -> [String] {
+        guard let data = try? Data(contentsOf: orderURL) else { return [] }
+        return (try? JSONDecoder().decode([String].self, from: data)) ?? []
+    }
+
+    func writeOrder(_ ids: [NoteID]) throws(Failure) {
+        try mappedError(at: orderURL) {
+            try ensureDirectory()
+            try JSONEncoder().encode(ids.map(\.rawValue)).write(to: orderURL, options: .atomic)
         }
     }
 
@@ -151,7 +167,13 @@ struct NotesRepository: Sendable {
                         at: try validatedFileURL(coordinatedURL), to: destination)
                 }
             }
-            return NoteID(rawValue: destination.lastPathComponent)
+            let renamed = NoteID(rawValue: destination.lastPathComponent)
+            let order = readOrder()
+            if order.contains(id.rawValue) {
+                let moved = NoteManualOrder.renaming(id, to: renamed, in: order)
+                try? JSONEncoder().encode(moved).write(to: orderURL, options: .atomic)
+            }
+            return renamed
         }
     }
 

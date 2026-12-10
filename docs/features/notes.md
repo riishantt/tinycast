@@ -154,7 +154,10 @@ like a popover when it resigns key, and closes outright when the last note goes.
 notes in creation order, oldest first, so an edit never moves a note**; each row shows its 1-based
 place in that order (kept through a search), ⌘1…⌘0 open the first ten visible rows, and the search bar
 shows the count. Creation order is the file's creation date, which `NotesRepository.save` carries
-across its atomic write; the note opened by default is the most recently edited one. A nonempty query
+across its atomic write; the note opened by default is the most recently edited one. Dragging a row
+onto another reorders the list (not a search's results): `NoteManualOrder` keeps the order in a
+hidden `.tinycast-order.json` inside the notes folder, a rename carries a note's place with it, and a
+note the order never placed, such as a new one, follows it in creation order. A nonempty query
 searches titles and literal bodies after a 120-millisecond
 debounce. Results are capped at 200, and generation checks prevent superseded search or selection work
 from publishing.

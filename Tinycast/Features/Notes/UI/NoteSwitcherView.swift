@@ -105,7 +105,9 @@ struct NoteSwitcherView: View {
                                 onCommitRename: notes.commitSwitcherRename,
                                 onCancelRename: notes.cancelSwitcherRename,
                                 onCopyLink: { notes.copyDeepLink(to: summary.id) },
-                                onTrash: { notes.trash(summary.id) }
+                                onTrash: { notes.trash(summary.id) },
+                                canReorder: notes.canReorderNotes,
+                                onDropNote: { notes.moveNote($0, onto: summary.id) }
                             )
                             .id(summary.id)
                         }
@@ -142,7 +144,7 @@ extension View {
 
 private struct NoteSwitcherRow: View {
     let summary: NoteSummary
-    /// The note's place in creation order, which a search keeps rather than renumbering.
+    /// The note's place in the list, which a search keeps rather than renumbering.
     let number: Int?
     let selected: Bool
     let editing: Bool
@@ -153,6 +155,9 @@ private struct NoteSwitcherRow: View {
     let onCancelRename: () -> Void
     let onCopyLink: () -> Void
     let onTrash: () -> Void
+    /// Off while searching, since a ranked result list has no order of the reader's to change.
+    let canReorder: Bool
+    let onDropNote: (NoteID) -> Void
     @State private var hovered = false
     @FocusState private var titleFocused: Bool
 
@@ -211,6 +216,10 @@ private struct NoteSwitcherRow: View {
             guard !editing else { return }
             onActivate()
         }
+        .modifier(
+            NoteReorder(
+                id: summary.id, canDrag: canReorder && !editing, canDrop: canReorder,
+                onDropNote: onDropNote))
         .onHover { hovered = $0 }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(summary.displayTitle)
@@ -251,5 +260,39 @@ private struct NoteSwitcherRow: View {
         .help(title)
         // The row publishes both as accessibility actions, so the buttons stay out of the tree.
         .accessibilityHidden(true)
+    }
+}
+
+/// A row picks up as its note's id, which another row's drop reads to reorder the list.
+private struct NoteReorder: ViewModifier {
+    let id: NoteID
+    let canDrag: Bool
+    let canDrop: Bool
+    let onDropNote: (NoteID) -> Void
+    @State private var targeted = false
+
+    func body(content: Content) -> some View {
+        picksUp(content)
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous)
+                    .strokeBorder(Theme.Colors.dropGuide, lineWidth: Theme.Size.dropGuideWidth)
+                    .opacity(targeted ? 1 : 0)
+            }
+            .dropDestination(for: String.self, action: drop) { targeted = canDrop && $0 }
+    }
+
+    @ViewBuilder
+    private func picksUp(_ content: Content) -> some View {
+        if canDrag {
+            content.draggable(id.rawValue)
+        } else {
+            content
+        }
+    }
+
+    private func drop(_ items: [String], at _: CGPoint) -> Bool {
+        guard canDrop, let dragged = items.first, dragged != id.rawValue else { return false }
+        onDropNote(NoteID(rawValue: dragged))
+        return true
     }
 }
