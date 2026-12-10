@@ -89,7 +89,9 @@ struct AIChatDetailView: View {
                     ? ChatFindHighlight(
                         query: find.needle, matches: Set(occurrences.map(\.messageID)),
                         current: find.currentOccurrence(in: occurrences))
-                    : nil
+                    : nil,
+                pendingCommand: chat.pendingCommand,
+                onAnswerCommand: { chat.answerCommand($0) }
             )
             .environment(\.chatExpandsReasoning, coordinator.aiSettings.expandsReasoning)
             // A switched chat is a new scroll: its own tail-following, opening at its latest line.
@@ -197,7 +199,7 @@ private struct AIChatComposer: View {
     }
 
     private func controlRow(compactSearch: Bool) -> some View {
-        let searches = coordinator.capabilities(for: chat).webSearch
+        let searches = coordinator.offersWebSearch(for: chat)
         let stamp = chat.session.preset
         let canChangePreset = chat.session.messages.isEmpty && !chat.isStreaming
         return HStack(spacing: Theme.Spacing.xxs) {

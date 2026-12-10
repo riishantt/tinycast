@@ -93,7 +93,7 @@ extension BackupSuite {
         @Test(arguments: [
             AppSettingsKey.snippetsEnabled, .calendarEnabled, .autoJoinMeetings,
             .cameraPreview, .quickActionsEnabled, .allowedDeepLinks, .extensionsEnabled,
-            .extensionDeveloperMode
+            .extensionDeveloperMode, .aiRunsCommands, .aiRunsSafeCommandsUnasked
         ])
         func capabilityGrantsStayOutOfBackups(_ key: AppSettingsKey) {
             #expect(SettingsBackupCoverage.deliberatelyExcluded[key.rawValue] != nil)

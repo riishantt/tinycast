@@ -56,6 +56,17 @@ final class AISettingsStore {
     var toolRounds: AIToolRounds {
         didSet { defaults.set(toolRounds.rawValue, forKey: AppSettingsKey.aiToolRounds.rawValue) }
     }
+    /// Off by default: a model reaches this Mac's shell only once the reader has said so.
+    var runsCommands: Bool {
+        didSet { defaults.set(runsCommands, forKey: AppSettingsKey.aiRunsCommands.rawValue) }
+    }
+    /// Off by default, so every command is asked about; on, read-only ones and `open` run unasked.
+    var runsSafeCommandsUnasked: Bool {
+        didSet {
+            defaults.set(
+                runsSafeCommandsUnasked, forKey: AppSettingsKey.aiRunsSafeCommandsUnasked.rawValue)
+        }
+    }
     /// Per route, the models its picker lists; no entry lists all it offers, later ones too.
     private(set) var shownModels: [String: [String]] {
         didSet { defaults.set(shownModels, forKey: AppSettingsKey.aiShownModels.rawValue) }
@@ -128,6 +139,8 @@ final class AISettingsStore {
         toolRounds =
             AIToolRounds(rawValue: defaults.integer(forKey: AppSettingsKey.aiToolRounds.rawValue))
             ?? .twentyFive
+        runsCommands = defaults.bool(forKey: AppSettingsKey.aiRunsCommands.rawValue)
+        runsSafeCommandsUnasked = defaults.bool(forKey: AppSettingsKey.aiRunsSafeCommandsUnasked.rawValue)
         shownModels =
             defaults.dictionary(forKey: AppSettingsKey.aiShownModels.rawValue) as? [String: [String]]
             ?? [:]
@@ -170,6 +183,8 @@ final class AISettingsStore {
         adopt(\.opensTo, from: stored)
         adopt(\.newChatAfter, from: stored)
         adopt(\.toolRounds, from: stored)
+        adopt(\.runsCommands, from: stored)
+        adopt(\.runsSafeCommandsUnasked, from: stored)
         adopt(\.shownModels, from: stored)
         adopt(\.disabledRoutes, from: stored)
         adopt(\.enabledInstalledProviders, from: stored)
