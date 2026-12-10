@@ -23,6 +23,10 @@ enum DictationInsertionContext {
         return context(text, range: NSRange(location: range.location, length: range.length))
     }
 
+    static func read(in textView: NSTextView) -> DictationTextFormatter.Context? {
+        context(textView.string, range: textView.selectedRange())
+    }
+
     private static func context(_ text: String, range: NSRange) -> DictationTextFormatter.Context? {
         guard let selected = Range(range, in: text) else { return nil }
         return .init(

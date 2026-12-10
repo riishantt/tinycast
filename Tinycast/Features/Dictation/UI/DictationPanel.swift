@@ -122,6 +122,8 @@ protocol DictationPanelPresenting: AnyObject {
 final class DictationPanelController: DictationPanelPresenting {
     let state = DictationDisplayState()
     private var panel: DictationPanel?
+    /// Return and Escape while a Tinycast window keeps the keyboard the bar did not take.
+    private var keyMonitor: Any?
     var onAccept: (() -> Void)?
     var onCancel: (() -> Void)?
 
@@ -142,11 +144,37 @@ final class DictationPanelController: DictationPanelPresenting {
                 y: frame.minY + frame.height * 0.1 - size.height / 2))
         state.phase = .listening
         state.levels = [Float](repeating: 0, count: DictationSpectrum.barCount)
-        panel.makeKeyAndOrderFront(nil)
+        // Taking key from Tinycast's own window would close Quick AI and strand its caret.
+        if NSApp.keyWindow != nil {
+            panel.orderFrontRegardless()
+            watchReturnAndEscape()
+        } else {
+            panel.makeKeyAndOrderFront(nil)
+        }
     }
 
     func close() {
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        keyMonitor = nil
         panel?.orderOut(nil)
         panel = nil
+    }
+
+    private func watchReturnAndEscape() {
+        guard keyMonitor == nil else { return }
+        // Main-thread handlers that predate actor annotations; only Sendable pieces cross in.
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard !event.isARepeat else { return event }
+            let keyCode = Int(event.keyCode)
+            let consumed = MainActor.assumeIsolated { () -> Bool in
+                switch keyCode {
+                case kVK_Return, kVK_ANSI_KeypadEnter: self?.onAccept?()
+                case kVK_Escape: self?.onCancel?()
+                default: return false
+                }
+                return true
+            }
+            return consumed ? nil : event
+        }
     }
 }

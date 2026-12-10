@@ -36,6 +36,8 @@ final class DictationCoordinator {
     /// A double-tapped hold key runs hands-free until the key is tapped again.
     @ObservationIgnored private var latched = false
     @ObservationIgnored private var target: InjectionTarget?
+    /// A plain field of Tinycast's own, like Quick AI's, which takes the text in process too.
+    @ObservationIgnored private weak var ownField: NSTextView?
     /// Kept in memory only, for pasting the last transcript again or sending its audio again.
     @ObservationIgnored private var lastRecording: [Float] = []
     @ObservationIgnored private var lastTranscript = ""
@@ -161,6 +163,7 @@ final class DictationCoordinator {
         latched = false
         streamedSamples = 0
         self.target = target
+        ownField = target == nil ? NSApp.keyWindow?.firstResponder as? NSTextView : nil
         // Opened at the press, so the sign-in and the handshake overlap the first words.
         stream = transcriber.open()
         pendingStartCue = settings.dictationPlaysSounds ? current : nil
@@ -264,6 +267,9 @@ final class DictationCoordinator {
 
     /// Formats against the text around the caret, then pastes or copies as the destination says.
     private func deliver(_ transcript: String, token current: UUID) {
+        if let ownField, ownField.window != nil, ownField.isEditable {
+            return deliver(transcript, into: ownField)
+        }
         let destination = field == nil ? settings.dictationDestination : .paste
         let context = destination.pastes ? DictationInsertionContext.read(in: target) : nil
         let text = DictationTextFormatter.format(
@@ -295,6 +301,23 @@ final class DictationCoordinator {
                 if destination.copies { Paster.copyPlainText(text) }
                 showMessage(String(localized: "Couldn't paste dictation into this app"), .danger)
             })
+    }
+
+    /// Straight into the field at its caret, as a typed word would go, never through the clipboard.
+    private func deliver(_ transcript: String, into textView: NSTextView) {
+        let context = DictationInsertionContext.read(in: textView)
+        let text = DictationTextFormatter.format(
+            transcript, context: context, adaptCapitalization: settings.dictationAdaptsCapitalization)
+        reset(cancelTranscription: false)
+        guard !text.isEmpty else {
+            showMessage(String(localized: "No speech was recognized"), .danger)
+            return
+        }
+        lastTranscript = text
+        if let window = textView.window, window.firstResponder !== textView {
+            window.makeFirstResponder(textView)
+        }
+        textView.insertText(text, replacementRange: textView.selectedRange())
     }
 
     /// ⌃⌘V in wisprlite: the last transcript again, wherever the caret is now.
@@ -381,6 +404,7 @@ final class DictationCoordinator {
         transcriptionTask = nil
         phase = .idle
         target = nil
+        ownField = nil
         field = nil
         panel.close()
         audioDucker.end()
