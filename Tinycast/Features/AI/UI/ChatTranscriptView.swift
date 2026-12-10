@@ -25,6 +25,9 @@ struct ChatTranscriptView: View {
     /// Answers with one of the last reply's choices; nil leaves them unshown.
     var onChoose: ((String) -> Void)?
     var find: ChatFindHighlight?
+    /// A command the model is waiting to run, answered from a card under the reply.
+    var pendingCommand: AgentCommandRequest?
+    var onAnswerCommand: ((Bool) -> Void)?
     /// Cleared when the reader scrolls up, so a streaming reply stops dragging them back down.
     @State private var followsTail = true
     /// The question just sent, held at the top so its answer is read from its first line.
@@ -34,6 +37,7 @@ struct ChatTranscriptView: View {
 
     /// Below this a backward move is momentum settling, not the reader asking for the wheel.
     private static let deliberateScroll: CGFloat = 2
+    private static let commandCardID = "ai-command-card"
 
     /// Where the reader sits and whether that is the end; a growing reply moves the end on its own.
     private struct ScrollMark: Equatable {
@@ -61,6 +65,10 @@ struct ChatTranscriptView: View {
                         .equatable()
                         .environment(\.chatTextHighlight, highlight(for: message.id))
                         .id(message.id)
+                    }
+                    if let pendingCommand, let onAnswerCommand {
+                        CommandApprovalCard(request: pendingCommand, onAnswer: onAnswerCommand)
+                            .id(Self.commandCardID)
                     }
                     if let total = usage?.totalTokens {
                         Text("\(total.formatted()) tokens")
@@ -113,20 +121,7 @@ struct ChatTranscriptView: View {
                 }
             }
             .onChange(of: messages.count) { old, new in
-                guard new == old + 2, let question = sentQuestion else {
-                    heldQuestion = nil
-                    followsTail = true
-                    follow(proxy, always: true)
-                    return
-                }
-                heldQuestion = question
-                followsTail = false
-                // Next turn: the new rows have no frames to scroll to in this same update.
-                Task { @MainActor in
-                    withAnimation(.easeOut(duration: Theme.Duration.chatFooter)) {
-                        proxy.scrollTo(question, anchor: .top)
-                    }
-                }
+                countChanged(from: old, to: new, proxy: proxy)
             }
             .onChange(of: find?.current) { _, current in
                 guard current != nil else { return }
@@ -137,6 +132,9 @@ struct ChatTranscriptView: View {
                         proxy.scrollTo(ChatTextHighlight.currentAnchor, anchor: .center)
                     }
                 }
+            }
+            .onChange(of: pendingCommand?.id) { _, id in
+                if id != nil { scrollSoon(proxy, to: Self.commandCardID, anchor: .bottom) }
             }
             .onChange(of: messages) { follow(proxy, always: false) }
             .onChange(of: usage) { follow(proxy, always: false) }
@@ -161,6 +159,28 @@ struct ChatTranscriptView: View {
             query: find.query, current: find.current?.messageID == id ? find.current : nil)
     }
 
+    /// A send holds its question at the top; anything else lands on the end, as a reopen does.
+    private func countChanged(from old: Int, to new: Int, proxy: ScrollViewProxy) {
+        guard new == old + 2, let question = sentQuestion else {
+            heldQuestion = nil
+            followsTail = true
+            follow(proxy, always: true)
+            return
+        }
+        heldQuestion = question
+        followsTail = false
+        scrollSoon(proxy, to: question, anchor: .top)
+    }
+
+    /// Next turn: a row added in this update has no frame to scroll to yet.
+    private func scrollSoon(_ proxy: ScrollViewProxy, to id: some Hashable & Sendable, anchor: UnitPoint) {
+        Task { @MainActor in
+            withAnimation(.easeOut(duration: Theme.Duration.chatFooter)) {
+                proxy.scrollTo(id, anchor: anchor)
+            }
+        }
+    }
+
     /// A send ends on a reply just started, whose question is the message before it.
     private var sentQuestion: UUID? {
         guard messages.count >= 2, let reply = messages.last, reply.role == .assistant,
@@ -174,6 +194,56 @@ struct ChatTranscriptView: View {
     private func follow(_ proxy: ScrollViewProxy, always: Bool) {
         guard always || (followsTail && heldQuestion == nil) else { return }
         proxy.scrollTo("ai-transcript-tail", anchor: .bottom)
+    }
+}
+
+/// The reader's say over a command: nothing runs until Run is clicked, and Stop counts as no.
+private struct CommandApprovalCard: View {
+    @Environment(\.metrics) private var metrics
+    let request: AgentCommandRequest
+    let onAnswer: (Bool) -> Void
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: Theme.Radius.codeBlock, style: .continuous)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: metrics.spacing.md) {
+            Label("Run this command on your Mac?", systemImage: "terminal")
+                .font(metrics.typography.rowTrailing.weight(.semibold))
+            if !request.reason.isEmpty {
+                Text(request.reason)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+            }
+            Text(request.command)
+                .font(.system(.body, design: .monospaced))
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(metrics.spacing.md)
+                .background(shape.fill(Theme.Colors.controlSurface))
+            if let warning = request.warning {
+                Label(warning, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Theme.Colors.destructive)
+            }
+            HStack(spacing: metrics.spacing.sm) {
+                answer("Run", symbol: "play.fill", approved: true)
+                answer("Don't Run", symbol: "xmark", approved: false)
+            }
+        }
+        .padding(metrics.spacing.lg)
+        .background(shape.strokeBorder(Theme.Colors.border))
+        .accessibilityElement(children: .contain)
+    }
+
+    private func answer(_ title: LocalizedStringKey, symbol: String, approved: Bool) -> some View {
+        Button {
+            onAnswer(approved)
+        } label: {
+            Label(title, systemImage: symbol)
+                .font(metrics.typography.rowTrailing)
+                .chatChip()
+        }
+        .buttonStyle(.plain)
     }
 }
 

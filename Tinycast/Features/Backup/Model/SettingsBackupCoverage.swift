@@ -162,6 +162,10 @@ enum SettingsBackupCoverage {
         AppSettingsKey.aiToolRounds.rawValue:
             "Decides how much a tool-driven reply may spend on this Mac's own connections; no other "
             + "AI setting travels, and an import must not raise a spending limit unasked.",
+        AppSettingsKey.aiRunsCommands.rawValue:
+            "Lets a model run shell commands on this Mac; an import must never grant that.",
+        AppSettingsKey.aiRunsSafeCommandsUnasked.rawValue:
+            "Lets some of those commands run without asking; an import must never loosen that.",
         AppSettingsKey.aiShownModels.rawValue:
             "Names the models of this Mac's own installed tools and connections, which another Mac "
             + "may not have.",

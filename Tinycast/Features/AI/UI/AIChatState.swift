@@ -14,6 +14,9 @@ final class AIChatState {
     var draft = ""
     /// This chat's tools menu; a new chat starts with every connected server on.
     var toolScope = ChatToolScope()
+    /// A command the model wants to run, waiting on the reader's answer in the transcript.
+    private(set) var pendingCommand: AgentCommandRequest?
+    @ObservationIgnored private var commandAnswer: CheckedContinuation<Bool, Never>?
 
     /// Every path that consumes or drops the staged images moves this on, so a late decode knows
     @ObservationIgnored private(set) var stagingGeneration = 0
@@ -172,7 +175,28 @@ final class AIChatState {
         stagingGeneration += 1
     }
 
+    /// The turn waits here; Stop, leaving the chat or a newer question all answer no.
+    func askToRun(_ request: AgentCommandRequest) async -> Bool {
+        answerCommand(false)
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                pendingCommand = request
+                commandAnswer = continuation
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in self?.answerCommand(false) }
+        }
+    }
+
+    func answerCommand(_ approved: Bool) {
+        let answer = commandAnswer
+        commandAnswer = nil
+        pendingCommand = nil
+        answer?.resume(returning: approved)
+    }
+
     func cancel() {
+        answerCommand(false)
         replyGeneration += 1
         replyTask?.cancel()
         replyTask = nil
@@ -231,7 +255,10 @@ final class AIChatState {
         session.id == id && !session.messages.isEmpty
     }
 
-    var liveStatus: String? { isThinking ? String(localized: "Thinking…") : nil }
+    var liveStatus: String? {
+        if pendingCommand != nil { return String(localized: "Waiting for your answer…") }
+        return isThinking ? String(localized: "Thinking…") : nil
+    }
 
     var lastAssistantText: String? {
         session.messages.last(where: { $0.role == .assistant && !$0.text.isEmpty })?.text

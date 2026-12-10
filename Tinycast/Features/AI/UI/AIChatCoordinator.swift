@@ -18,6 +18,7 @@ final class AIChatCoordinator {
     private let window: AppWindowController
     /// Chats with a title request in flight, so a quick second reply never asks twice.
     @ObservationIgnored private var naming: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored private let agentToolRunner = AgentToolRunner()
 
     init(
         chats: AIChatSurfacesState, settings: AppSettings, appIndex: AppIndex,
@@ -372,8 +373,28 @@ final class AIChatCoordinator {
         }
     }
 
+    /// The provider's own search, only where Tinycast's free one cannot ride along as a tool.
     private func webSearch(for chat: AIChatState) -> Bool {
         core.aiSettings.webSearchEnabled && capabilities(for: chat).webSearch
+            && !runsAgentTools(chat)
+    }
+
+    /// Whether the composer offers Web Search: the provider's own, or Tinycast's tool.
+    func offersWebSearch(for chat: AIChatState) -> Bool {
+        capabilities(for: chat).webSearch || runsAgentTools(chat)
+    }
+
+    /// Tinycast runs the tool loop itself, so its own tools can join the turn.
+    private func runsAgentTools(_ chat: AIChatState) -> Bool {
+        capabilities(for: chat).tools && model(for: chat)?.runsItsOwnTools == false
+    }
+
+    private func agentTools(for chat: AIChatState) -> [AgentTool] {
+        guard runsAgentTools(chat) else { return [] }
+        var tools: [AgentTool] = []
+        if core.aiSettings.webSearchEnabled { tools += AgentTool.webTools }
+        if core.aiSettings.runsCommands { tools.append(.runCommand) }
+        return tools
     }
 
     private func instructions(for chat: AIChatState) -> String? {
@@ -395,13 +416,22 @@ final class AIChatCoordinator {
         if model(for: chat)?.runsItsOwnTools == true {
             return try provider(for: chat, toolServers: toolServers(for: chat, scopedTo: slug))
         }
-        let tools = capabilities(for: chat).tools ? tools(for: chat, scopedTo: slug) : []
+        let builtIn = agentTools(for: chat)
+        let tools =
+            (capabilities(for: chat).tools ? tools(for: chat, scopedTo: slug) : [])
+            + builtIn.map(\.definition)
         guard !tools.isEmpty else { return try provider(for: chat) }
         let chatID = chat.session.id
+        let unasked = core.aiSettings.runsSafeCommandsUnasked
         let session = AIToolSession(
             tools: tools, maxCalls: core.aiSettings.toolRounds.limit
-        ) { [mcp = core.mcpCoordinator] call in
-            await mcp.invoke(call, in: chatID)
+        ) { [mcp = core.mcpCoordinator, runner = agentToolRunner, chat] call in
+            guard let tool = AgentTool(rawValue: call.name), builtIn.contains(tool) else {
+                return await mcp.invoke(call, in: chatID)
+            }
+            return await runner.invoke(call, tool: tool, runsSafeCommandsUnasked: unasked) { request in
+                await chat.askToRun(request)
+            }
         }
         if case .openCode? = model(for: chat) {
             return try provider(for: chat, toolSession: session)
@@ -508,7 +538,7 @@ final class AIChatCoordinator {
             stagedBytes: chat.pendingAttachments.reduce(0) { $0 + $1.payload.byteCount },
             usage: chat.usage,
             systemPrompt: session.preset != nil || core.aiSettings.systemPromptEnabled,
-            webSearch: core.aiSettings.webSearchEnabled && can.webSearch,
+            webSearch: core.aiSettings.webSearchEnabled && offersWebSearch(for: chat),
             toolServers: can.tools && scope.isEnabled
                 ? mcpServers.count { scope.allows($0.slug) } : 0)
     }

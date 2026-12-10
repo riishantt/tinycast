@@ -180,7 +180,9 @@ private struct AIChatView: View {
                     status: chat.liveStatus,
                     usage: chat.usage,
                     surface: .palette,
-                    onChoose: chat.isStreaming || !settings.choicesEnabled ? nil : onChoose
+                    onChoose: chat.isStreaming || !settings.choicesEnabled ? nil : onChoose,
+                    pendingCommand: chat.pendingCommand,
+                    onAnswerCommand: { chat.answerCommand($0) }
                 )
                 .environment(\.chatExpandsReasoning, settings.expandsReasoning)
             }

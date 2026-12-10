@@ -133,7 +133,30 @@ struct AISettingsView: View {
         return Section {
             Toggle(isOn: $settings.webSearchEnabled) {
                 SettingsRowTitle(.aiChat, "Web search")
-                Text("Codex and OpenRouter only. Prompts go to a search engine.")
+                Text(
+                    """
+                    Any model that calls tools searches DuckDuckGo for free; Codex uses its own. \
+                    Searches go to the search engine.
+                    """)
+            }
+            Toggle(isOn: $settings.runsCommands) {
+                SettingsRowTitle(.aiChat, "Run commands on this Mac")
+                Text(
+                    """
+                    The model can open apps and websites and run shell commands, each shown in the chat \
+                    for you to run or decline. Shutting down, sleeping, logging out, sudo and erasing \
+                    disks are always blocked.
+                    """)
+            }
+            if settings.runsCommands {
+                Toggle(isOn: $settings.runsSafeCommandsUnasked) {
+                    SettingsRowTitle(.aiChat, "Run safe commands without asking")
+                    Text(
+                        """
+                        Opening apps and websites and commands that only read run straight away. \
+                        Anything that deletes, moves or changes something still asks.
+                        """)
+                }
             }
             Toggle(isOn: $settings.choicesEnabled) {
                 SettingsRowTitle(.aiChat, "Suggested replies")

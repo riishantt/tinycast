@@ -1006,6 +1006,30 @@ doesn't simply returns the provider's error.
 Web search is a Settings → AI toggle, `aiWebSearch`, off by default: a prompt reaches a search engine
 only once the user has opted in.
 It's still excluded from backups: which Mac may send prompts to a search engine is that Mac's call.
+
+### Tinycast's own tools
+
+Where Tinycast runs the tool loop (every route whose capabilities say `tools` and that does not run
+its own, so API connections and OpenCode, not Codex or Claude), the same switch offers
+`AgentTool.webSearch` and `AgentTool.fetchPage` instead of the provider's search: DuckDuckGo's
+keyless HTML endpoint and a page fetch, both on `AgentToolRunner`'s private ephemeral session, parsed
+by `AgentWebPage`. That makes search free and the same on every model that calls tools (OpenRouter's
+paid `web` plugin is then never requested); a route without tools keeps the provider's own, as
+before. `offersWebSearch(for:)` is what the composer's Web Search toggle asks.
+
+Settings → AI → Run commands on this Mac (`aiRunsCommands`, off by default) adds
+`AgentTool.runCommand`: one zsh command in a login shell under a pseudo-terminal, stopped after 60
+seconds, its output stripped of colour codes and cut at both ends. `AgentCommandPolicy` reads the
+command first. Shutting down, restarting, sleeping, logging out, `sudo`, disk erasure and deleting a
+whole disk, the home folder or a system folder are **blocked** and never run, whatever the reader
+answers; deleting, moving, overwriting or stopping something is **destructive** and always asks,
+with a warning; anything it cannot place asks. Every command asks unless Run safe commands without
+asking (`aiRunsSafeCommandsUnasked`) is on, which lets only read-only commands and `open` of an
+app, URL or document through. A question is `AIChatState.pendingCommand`, drawn by the transcript
+as a card on either surface; the tool loop waits on `askToRun` until Run or Don't Run, and Stop,
+leaving or deleting the chat answer no. The policy reads text, so it is a guard, not a sandbox: the
+reader seeing the exact command before it runs is what keeps it honest. Both switches grant a
+capability, so neither travels in a backup, `settings.json` or iCloud.
 Nothing _guesses_ at a capability: images ride on what the model's own catalog said, and a vendor
 API that does not take one simply returns its error. What is gated is only what a route provably
 cannot carry (a PDF to a text transport), refused at the composer with a HUD naming the reason.

@@ -834,6 +834,7 @@ final class AppSettings {
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
             .aiSystemPromptEnabled, .aiRetention, .aiOpensTo, .aiNewChatAfter, .aiToolRounds,
+            .aiRunsCommands, .aiRunsSafeCommandsUnasked,
             .aiShownModels, .aiDisabledRoutes, .aiInstalledOverrides,
             .mcpServers, .quickActionModel, .quickActionModelOverrides, .quickActionPreviews,
             .quickActionInstructions, .quickActionLanguage:
