@@ -130,6 +130,8 @@ final class ModifierTapMonitor: HealthCheckable {
             }
             input = .modifiers(modifiers, hasOtherModifiers: Self.hasOtherModifiers(in: flags))
         } else {
+            // A click is where the reader points while talking; only a key press ends a hold.
+            if holding, keyCode < 0 { return }
             // Return and Escape belong to the dictation panel while a hold is active.
             if holding,
                 keyCode == kVK_Return || keyCode == kVK_ANSI_KeypadEnter

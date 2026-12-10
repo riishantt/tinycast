@@ -172,8 +172,8 @@ Keyboard settings if it conflicts. Globe+key chords use Carbon registration, lik
 
 Dictation's hold-to-talk mode reserves its single physical modifier across both tap gestures. It
 starts after 250 ms held alone, so ordinary modifier+key chords do not briefly start recording. Another
-key, modifier or mouse click cancels a pending or active hold; Return and Escape belong to the dictation
-panel while listening. Release finishes the recording. Pausing, rebinding, disabling Dictation,
+key or modifier cancels a pending or active hold, and a mouse click cancels only a pending one; Return
+and Escape belong to the dictation panel while listening. Release finishes the recording. Pausing, rebinding, disabling Dictation,
 session changes and tap teardown cancel any hold. Double-tap bindings require toggle mode.
 
 ## Double-tap modifiers

@@ -30,8 +30,12 @@ or protobuf library.
   binding; hold-to-talk accepts a Carbon chord or a single physical modifier, including Globe (fn).
   Modifier holds begin after 250 ms alone and reserve their key across single and double taps.
   **With a single modifier, a double tap starts a hands-free session and the next tap finishes it**
-  (`ModifierTapMonitor.onHoldTapped`). Another modifier, key or click cancels a hold without
-  inserting text.
+  (`ModifierTapMonitor.onHoldTapped`). Another modifier or key cancels a hold without inserting
+  text; a click does not, so the reader can point and click while talking.
+- **The bar never takes the keyboard from Tinycast's own window.** With one key (Quick AI, AI Chat,
+  a note) it is ordered front without becoming key, and a local monitor answers Return and Escape,
+  because taking key would close Quick AI. Quick AI's field is a plain field editor rather than an
+  `InjectableTextView`, so the coordinator keeps it as `ownField` and inserts there at the caret.
 - Carbon or the shared modifier monitor reports release to stop a held recording. Return finishes,
   Escape cancels. Opening a shortcut recorder cancels a held recording before pausing its shortcuts.
   A session token prevents a cancelled or superseded transcription from inserting text later.
