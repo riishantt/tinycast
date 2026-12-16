@@ -103,6 +103,11 @@ final class DictationCapture: DictationCapturing {
         let box = CaptureSessionBox(session)
         await Task.detached { box.session.stopRunning() }.value
         output?.setSampleBufferDelegate(nil, queue: nil)
+        // Released still wired, a session keeps its CMSimpleQueue: ~200 KB lost per recording.
+        session.beginConfiguration()
+        session.inputs.forEach(session.removeInput)
+        session.outputs.forEach(session.removeOutput)
+        session.commitConfiguration()
         output = nil
         let samples = collector?.finish() ?? []
         collector = nil
