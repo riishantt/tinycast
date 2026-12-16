@@ -33,17 +33,29 @@ struct ChatTranscriptView: View {
     /// The question just sent, held at the top so its answer is read from its first line.
     @State private var heldQuestion: UUID?
     @State private var isAtEnd = true
-    @State private var viewportHeight: CGFloat = 0
+    /// Read from the view's size, which is reported at once; scroll geometry only reports changes.
+    @State private var containerHeight: CGFloat = 0
+    @State private var scrollInsets: CGFloat = 0
+    @State private var heldTop: HeldTop?
+    @State private var tailBottom: CGFloat = 0
 
     /// Below this a backward move is momentum settling, not the reader asking for the wheel.
     private static let deliberateScroll: CGFloat = 2
     private static let commandCardID = "ai-command-card"
+    nonisolated private static let stackSpace = "ai-transcript-stack"
 
     /// Where the reader sits and whether that is the end; a growing reply moves the end on its own.
     private struct ScrollMark: Equatable {
         var offset: CGFloat
         var container: CGFloat
+        var insets: CGFloat
         var atEnd: Bool
+    }
+
+    /// Where the held question starts in the stack, tagged so a stale question's is never used.
+    private struct HeldTop: Equatable {
+        var id: UUID
+        var y: CGFloat
     }
 
     var body: some View {
@@ -64,6 +76,11 @@ struct ChatTranscriptView: View {
                         )
                         .equatable()
                         .environment(\.chatTextHighlight, highlight(for: message.id))
+                        .onGeometryChange(for: CGFloat?.self) { [isHeld = message.id == heldQuestion] in
+                            isHeld ? $0.frame(in: .named(Self.stackSpace)).minY : nil
+                        } action: { top in
+                            if let top { heldTop = HeldTop(id: message.id, y: top) }
+                        }
                         .id(message.id)
                     }
                     if let pendingCommand, let onAnswerCommand {
@@ -78,22 +95,26 @@ struct ChatTranscriptView: View {
                     }
                     Color.clear
                         .frame(height: metrics.spacing.xxs)
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.frame(in: .named(Self.stackSpace)).maxY
+                        } action: {
+                            tailBottom = $0
+                        }
                         .id("ai-transcript-tail")
-                    // Room under a short reply, or its question could never reach the top.
-                    if heldQuestion != nil {
-                        Color.clear.frame(height: max(0, viewportHeight - metrics.spacing.xxl * 2))
-                    }
                 }
+                .coordinateSpace(.named(Self.stackSpace))
                 .padding(.top, metrics.spacing.xl)
-                .padding(
-                    .bottom,
-                    surface == .palette ? metrics.spacing.chatTranscriptBottom : metrics.spacing.xl
-                )
+                .padding(.bottom, bottomInset + heldRoom)
                 .lineSpacing(metrics.spacing.chatLine)
                 // The gutter sits outside the cap, as the composer's does, so both share a column.
                 .frame(maxWidth: surface == .window ? Theme.Size.aiChatReadingWidth : nil)
                 .padding(.horizontal, metrics.spacing.xxl)
                 .frame(maxWidth: .infinity)
+            }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                containerHeight = $0
             }
             .modifier(TranscriptScrollChrome(surface: surface))
             // Reopened chats start at the latest message; other anchor roles fight the reader.
@@ -102,13 +123,14 @@ struct ChatTranscriptView: View {
                 ScrollMark(
                     offset: geometry.contentOffset.y,
                     container: geometry.containerSize.height,
+                    insets: geometry.contentInsets.top + geometry.contentInsets.bottom,
                     // The offset rests at `-insetTop`, so the end is that far past offset plus band
                     atEnd: geometry.contentOffset.y + geometry.containerSize.height
                         + geometry.contentInsets.top
                         >= geometry.contentSize.height - metrics.spacing.chatFollowTailSlack)
             } action: { old, new in
                 isAtEnd = new.atEnd
-                viewportHeight = new.container
+                scrollInsets = new.insets
                 guard heldQuestion == nil else { return }
                 // The offset is the only signal every device gives; the end wins, tested first
                 if new.atEnd {
@@ -170,6 +192,18 @@ struct ChatTranscriptView: View {
             return
         }
         hold(question, proxy: proxy)
+    }
+
+    private var bottomInset: CGFloat {
+        surface == .palette ? metrics.spacing.chatTranscriptBottom : metrics.spacing.xl
+    }
+
+    /// Just enough under a short reply for its question to reach the top, and none under a long one.
+    private var heldRoom: CGFloat {
+        guard let heldQuestion else { return 0 }
+        let visibleHeight = max(0, containerHeight - scrollInsets)
+        guard let heldTop, heldTop.id == heldQuestion else { return visibleHeight }
+        return max(0, visibleHeight - (tailBottom - heldTop.y) - bottomInset)
     }
 
     private func hold(_ question: UUID, proxy: ScrollViewProxy) {

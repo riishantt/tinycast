@@ -761,6 +761,9 @@ window, and every chat action either surface sends) is the nineteenth feature co
 - Sending scrolls the question to the top and holds it there while the reply streams in below, so
   the answer is read from its first line, a new chat's first question included; Jump to Latest pins the transcript to the end again,
   through a growing composer, a window resize and the chips arriving, and scrolling up stops that.
+- Scroll to the end of a held reply longer than the pane: the reply's last line and the token count
+  end the transcript, with no blank stretch under them. A short held reply leaves only the room its
+  question needs to stay at the top.
 - A reasoning fold ends on its last line of text, with no empty stretch under it, in both surfaces.
 - Suggested replies are leading-aligned glass capsules, and wrapped rows start at the same edge.
   Source chips under a cited reply match them, the number first in its own disc.
