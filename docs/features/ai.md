@@ -759,7 +759,8 @@ window, and every chat action either surface sends) is the nineteenth feature co
 - Return sends, ⇧↩ breaks the line, and a Japanese IME's Return confirms its text without sending.
 - Drop a PDF on the pane with a text-only model selected: the HUD refuses it, as a paste would.
 - Sending scrolls the question to the top and holds it there while the reply streams in below, so
-  the answer is read from its first line, a new chat's first question included; Jump to Latest pins the transcript to the end again,
+  the answer is read from its first line, a new chat's first question included (also Quick AI's ⇥
+  over a finished chat, and Regenerate); Jump to Latest pins the transcript to the end again,
   through a growing composer, a window resize and the chips arriving, and scrolling up stops that.
 - Scroll to the end of a held reply longer than the pane: the reply's last line and the token count
   end the transcript, with no blank stretch under them. A short held reply leaves only the room its

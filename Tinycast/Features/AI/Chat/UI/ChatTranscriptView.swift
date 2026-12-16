@@ -29,9 +29,11 @@ struct ChatTranscriptView: View {
     var pendingCommand: AgentCommandRequest?
     var onAnswerCommand: ((Bool) -> Void)?
     /// Cleared when the reader scrolls up, so a streaming reply stops dragging them back down.
-    @State private var followsTail = true
+    @State private var followsTail: Bool
     /// The question just sent, held at the top so its answer is read from its first line.
     @State private var heldQuestion: UUID?
+    /// Set once: a chat's first question is already at the top, so the scroll opens there.
+    @State private var opensAtTop: Bool
     @State private var isAtEnd = true
     /// Read from the view's size, which is reported at once; scroll geometry only reports changes.
     @State private var containerHeight: CGFloat = 0
@@ -56,6 +58,28 @@ struct ChatTranscriptView: View {
     private struct HeldTop: Equatable {
         var id: UUID
         var y: CGFloat
+    }
+
+    init(
+        messages: [ChatMessage], status: String?, usage: AIUsage?, surface: ChatSurface,
+        onRegenerate: (() -> Void)? = nil, onChoose: ((String) -> Void)? = nil,
+        find: ChatFindHighlight? = nil, pendingCommand: AgentCommandRequest? = nil,
+        onAnswerCommand: ((Bool) -> Void)? = nil
+    ) {
+        self.messages = messages
+        self.status = status
+        self.usage = usage
+        self.surface = surface
+        self.onRegenerate = onRegenerate
+        self.onChoose = onChoose
+        self.find = find
+        self.pendingCommand = pendingCommand
+        self.onAnswerCommand = onAnswerCommand
+        // A chat's first send swaps the empty state for this view, so it is born holding.
+        let sent = Self.sentQuestion(in: messages)
+        _heldQuestion = State(initialValue: sent)
+        _followsTail = State(initialValue: sent == nil)
+        _opensAtTop = State(initialValue: sent != nil && sent == messages.first?.id)
     }
 
     var body: some View {
@@ -118,7 +142,7 @@ struct ChatTranscriptView: View {
             }
             .modifier(TranscriptScrollChrome(surface: surface))
             // Reopened chats start at the latest message; other anchor roles fight the reader.
-            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .defaultScrollAnchor(opensAtTop ? .top : .bottom, for: .initialOffset)
             .onScrollGeometryChange(for: ScrollMark.self) { geometry in
                 ScrollMark(
                     offset: geometry.contentOffset.y,
@@ -142,11 +166,15 @@ struct ChatTranscriptView: View {
                     followsTail = false
                 }
             }
-            // A chat's first send swaps the empty state for this view, so no count change is seen.
-            .onAppear { if let question = sentQuestion { hold(question, proxy: proxy) } }
-            .onChange(of: messages.count) { old, new in
-                countChanged(from: old, to: new, proxy: proxy)
+            // Born holding a question further down, as a reopened Quick AI mid-reply is.
+            .onAppear {
+                if let heldQuestion, !opensAtTop { scrollSoon(proxy, to: heldQuestion, anchor: .top) }
             }
+            // Not a count: Quick AI's ⇥ swaps a finished chat for a new one in this same view.
+            .onChange(of: sentQuestion) { _, question in
+                if let question { hold(question, proxy: proxy) }
+            }
+            .onChange(of: messages.count) { countChanged(proxy: proxy) }
             .onChange(of: find?.current) { _, current in
                 guard current != nil else { return }
                 followsTail = false
@@ -183,15 +211,12 @@ struct ChatTranscriptView: View {
             query: find.query, current: find.current?.messageID == id ? find.current : nil)
     }
 
-    /// A send holds its question at the top; anything else lands on the end, as a reopen does.
-    private func countChanged(from old: Int, to new: Int, proxy: ScrollViewProxy) {
-        guard new == old + 2, let question = sentQuestion else {
-            heldQuestion = nil
-            followsTail = true
-            follow(proxy, always: true)
-            return
-        }
-        hold(question, proxy: proxy)
+    /// A send is held by its question; anything else lands on the end, as a reopen does.
+    private func countChanged(proxy: ScrollViewProxy) {
+        guard sentQuestion == nil else { return }
+        heldQuestion = nil
+        followsTail = true
+        follow(proxy, always: true)
     }
 
     private var bottomInset: CGFloat {
@@ -221,8 +246,10 @@ struct ChatTranscriptView: View {
         }
     }
 
+    private var sentQuestion: UUID? { Self.sentQuestion(in: messages) }
+
     /// A send ends on a reply just started, whose question is the message before it.
-    private var sentQuestion: UUID? {
+    private static func sentQuestion(in messages: [ChatMessage]) -> UUID? {
         guard messages.count >= 2, let reply = messages.last, reply.role == .assistant,
             reply.state == .streaming
         else { return nil }
