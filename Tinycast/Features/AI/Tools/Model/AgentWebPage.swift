@@ -84,8 +84,10 @@ enum AgentWebPage {
 
     static func decodeEntities(_ text: String) -> String {
         guard text.contains("&") else { return text }
-        let named = ["&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&apos;": "'",
-                     "&nbsp;": " ", "&ndash;": "–", "&mdash;": "—", "&hellip;": "…"]
+        let named = [
+            "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&apos;": "'",
+            "&nbsp;": " ", "&ndash;": "–", "&mdash;": "—", "&hellip;": "…"
+        ]
         var result = text
         for (entity, character) in named where entity != "&amp;" {
             result = result.replacingOccurrences(of: entity, with: character)

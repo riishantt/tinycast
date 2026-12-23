@@ -40,8 +40,9 @@ enum AgentTool: String, CaseIterable, Sendable {
         case .runCommand:
             """
             Run one shell command on the user's Mac (macOS, zsh, starting in the home folder) and \
-            return its output. The user approves commands in the chat before they run, and may \
-            decline. Open an app with `open -a "App Name"` and a website in the default browser with \
+            return its output. The user approves commands in the chat before they run, unless they let \
+            reading, searching and opening apps run unasked, and may decline. Open an app with \
+            `open -a "App Name"` and a website in the default browser with \
             `open "https://…"`. Commands that shut down, restart, sleep or log out the Mac, use sudo, \
             or erase a disk are blocked. Deleting or moving files always needs the user's approval. \
             A command is stopped after 60 seconds, so never start an interactive program.

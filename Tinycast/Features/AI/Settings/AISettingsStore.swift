@@ -60,7 +60,7 @@ final class AISettingsStore {
     var runsCommands: Bool {
         didSet { defaults.set(runsCommands, forKey: AppSettingsKey.aiRunsCommands.rawValue) }
     }
-    /// Off by default, so every command is asked about; on, read-only ones and `open` run unasked.
+    /// Off by default, so every command is asked about; on, reading and driving apps go unasked.
     var runsSafeCommandsUnasked: Bool {
         didSet {
             defaults.set(

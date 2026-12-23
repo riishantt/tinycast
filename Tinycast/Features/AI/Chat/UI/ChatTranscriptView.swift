@@ -269,6 +269,7 @@ private struct CommandApprovalCard: View {
     @Environment(\.metrics) private var metrics
     let request: AgentCommandRequest
     let onAnswer: (Bool) -> Void
+    @State private var showsCommand = false
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: Theme.Radius.codeBlock, style: .continuous)
@@ -280,18 +281,14 @@ private struct CommandApprovalCard: View {
                 .font(metrics.typography.rowTrailing.weight(.semibold))
             if !request.reason.isEmpty {
                 Text(request.reason)
-                    .foregroundStyle(Theme.Colors.textSecondary)
             }
-            Text(request.command)
-                .font(.system(.body, design: .monospaced))
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(metrics.spacing.md)
-                .background(shape.fill(Theme.Colors.controlSurface))
             if let warning = request.warning {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(Theme.Colors.destructive)
             }
+            // Without a reason the command is all there is to judge, so it cannot stay folded.
+            if !request.reason.isEmpty { commandToggle }
+            if showsCommand || request.reason.isEmpty { command }
             HStack(spacing: metrics.spacing.sm) {
                 answer("Run", symbol: "play.fill", approved: true)
                 answer("Don't Run", symbol: "xmark", approved: false)
@@ -300,6 +297,30 @@ private struct CommandApprovalCard: View {
         .padding(metrics.spacing.lg)
         .background(shape.strokeBorder(Theme.Colors.border))
         .accessibilityElement(children: .contain)
+    }
+
+    private var commandToggle: some View {
+        Button {
+            showsCommand.toggle()
+        } label: {
+            Label(
+                showsCommand ? "Hide command" : "Show command",
+                systemImage: showsCommand ? "chevron.down" : "chevron.right"
+            )
+            .font(metrics.typography.rowTrailing)
+            .foregroundStyle(Theme.Colors.textSecondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var command: some View {
+        Text(request.command)
+            .font(.system(.body, design: .monospaced))
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(metrics.spacing.md)
+            .background(shape.fill(Theme.Colors.controlSurface))
     }
 
     private func answer(_ title: LocalizedStringKey, symbol: String, approved: Bool) -> some View {

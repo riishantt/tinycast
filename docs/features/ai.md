@@ -1050,11 +1050,15 @@ command first. Shutting down, restarting, sleeping, logging out, `sudo`, disk er
 whole disk, the home folder or a system folder are **blocked** and never run, whatever the reader
 answers; deleting, moving, overwriting or stopping something is **destructive** and always asks,
 with a warning; anything it cannot place asks. Every command asks unless Run safe commands without
-asking (`aiRunsSafeCommandsUnasked`) is on, which lets only read-only commands and `open` of an
-app, URL or document through. A question is `AIChatState.pendingCommand`, drawn by the transcript
-as a card on either surface; the tool loop waits on `askToRun` until Run or Don't Run, and Stop,
+asking (`aiRunsSafeCommandsUnasked`) is on. Then searching and reading files, text filters, system
+information, `open` and AppleScript that only drives an app run unasked. A command it doesn't know,
+one that runs other code (`sh`, `python3`, `do shell script`) and an installer or script handed to
+`open` still ask. `AgentCommandParser` splits the line with its quotes minded, so `grep "a|b"` is one
+command, and follows substitutions; `AgentScriptPolicy` reads inline AppleScript, `sed` and `awk`. A question is `AIChatState.pendingCommand`, drawn by the transcript
+as a card on either surface that leads with the model's reason and the warning and folds the command
+behind Show command; the tool loop waits on `askToRun` until Run or Don't Run, and Stop,
 leaving or deleting the chat answer no. The policy reads text, so it is a guard, not a sandbox: the
-reader seeing the exact command before it runs is what keeps it honest. Both switches grant a
+reader being able to see the exact command before it runs is what keeps it honest. Both switches grant a
 capability, so neither travels in a backup, `settings.json` or iCloud.
 Nothing _guesses_ at a capability: images ride on what the model's own catalog said, and a vendor
 API that does not take one simply returns its error. What is gated is only what a route provably

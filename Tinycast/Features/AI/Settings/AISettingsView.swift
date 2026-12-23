@@ -153,8 +153,8 @@ struct AISettingsView: View {
                     SettingsRowTitle(.aiChat, "Run safe commands without asking")
                     Text(
                         """
-                        Opening apps and websites and commands that only read run straight away. \
-                        Anything that deletes, moves or changes something still asks.
+                        Searching and reading files, system info and opening or controlling apps run \
+                        straight away. Deleting, changing or unrecognized commands still ask.
                         """)
                 }
             }

@@ -5,7 +5,7 @@ import Foundation
 /// exact command before it runs.
 enum AgentCommandPolicy {
     enum Verdict: Equatable, Sendable {
-        /// Only reads or opens something, so a reader who allowed that may skip the question.
+        /// Only reads, opens or drives an app, so a reader who allowed that may skip the question.
         case safe
         case needsApproval
         /// Deletes, overwrites, moves or stops something; always asked, with a warning.
@@ -17,13 +17,13 @@ enum AgentCommandPolicy {
     static func assess(_ command: String) -> Verdict {
         let trimmed = command.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return .blocked(String(localized: "The command is empty.")) }
-        let lowered = trimmed.lowercased()
-        if let reason = blockedPhrase(in: lowered) { return .blocked(reason) }
-        let segments = self.segments(of: lowered)
-        var verdicts = segments.map(assess(segment:))
-        if writesFile(lowered) {
-            verdicts.append(.destructive(String(localized: "It writes over a file.")))
-        }
+        if let reason = blockedPhrase(in: trimmed.lowercased()) { return .blocked(reason) }
+        let parsed = AgentCommandParser.parse(trimmed)
+        let opensScript = parsed.segments.joined().contains { runsWhenOpened($0.lowered) }
+        var verdicts = parsed.segments.map { assess(segment: $0, opensScript: opensScript) }
+        if parsed.writesFile { verdicts.append(.destructive(String(localized: "It writes over a file."))) }
+        // Text this cannot follow is never read as harmless.
+        if !parsed.isBalanced { verdicts.append(.needsApproval) }
         if let blocked = verdicts.first(where: { if case .blocked = $0 { true } else { false } }) {
             return blocked
         }
@@ -33,64 +33,92 @@ enum AgentCommandPolicy {
         return verdicts.allSatisfy { $0 == .safe } ? .safe : .needsApproval
     }
 
-    // MARK: - Segments
+    // MARK: - Programs
 
-    /// Every place a new program can start: chains, pipes, subshells and substitutions.
-    static func segments(of command: String) -> [[String]] {
-        var separated = command
-        for separator in ["&&", "||", "$(", ";", "|", "&", "`", "(", ")", "{", "}", "\n"] {
-            separated = separated.replacingOccurrences(of: separator, with: "\u{0}")
-        }
-        return separated.split(separator: "\u{0}").map(words).filter { !$0.isEmpty }
+    /// What a segment runs, past variable assignments and wrappers that run what follows.
+    struct Program: Equatable {
+        var name: String
+        var arguments: [AgentCommandParser.Word]
+        /// Its own arguments may arrive from a pipe, where this cannot read them.
+        var takesPipedArguments = false
+        /// Named by a path outside the system's and Homebrew's folders, or run with a changed PATH.
+        var isUntrusted = false
     }
 
-    private static func words(_ segment: Substring) -> [String] {
-        segment.split(whereSeparator: \.isWhitespace).map {
-            $0.trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
-        }
-        .filter { !$0.isEmpty }
-    }
-
-    /// The program a segment runs, past variable assignments and wrappers that run what follows.
-    static func program(of words: [String]) -> (name: String, arguments: [String])? {
+    static func program(of words: [AgentCommandParser.Word]) -> Program? {
         var rest = words[...]
-        while let first = rest.first,
-            first.contains("=") && !first.hasPrefix("-") || wrappers.contains(first)
-                || (first.hasPrefix("-") && rest.startIndex != words.startIndex)
-        {
-            rest = rest.dropFirst()
+        var piped = false
+        var untrusted = false
+        while let first = rest.first {
+            if shellKeywords.contains(first.text) {
+                rest = rest.dropFirst()
+            } else if let name = first.assignedName {
+                if name.lowercased() == "path" || name.hasPrefix("DYLD_") || name == "ZDOTDIR" {
+                    untrusted = true
+                }
+                rest = rest.dropFirst()
+            } else if wrappers.contains(first.lowered) {
+                rest = rest.dropFirst()
+                let isXargs = first.lowered == "xargs"
+                piped = piped || isXargs
+                let valued = isXargs ? xargsValueFlags : first.lowered == "nice" ? ["-n"] : []
+                while let flag = rest.first, flag.text.hasPrefix("-") {
+                    // `env -S` splits a string into a command, which the flag would hide.
+                    if first.lowered == "env" { untrusted = true }
+                    rest = rest.dropFirst(valued.contains(flag.text) ? 2 : 1)
+                }
+            } else {
+                break
+            }
         }
-        guard let first = rest.first else { return nil }
-        let name = first.split(separator: "/").last.map(String.init) ?? first
-        return (name, Array(rest.dropFirst()))
+        guard let first = rest.first else {
+            return untrusted ? Program(name: "", arguments: [], isUntrusted: true) : nil
+        }
+        let path = first.lowered.split(separator: "/", omittingEmptySubsequences: false)
+        if path.count > 1, !trustedFolders.contains(path.dropLast().joined(separator: "/")) {
+            untrusted = true
+        }
+        return Program(
+            name: path.last.map(String.init) ?? first.lowered, arguments: Array(rest.dropFirst()),
+            takesPipedArguments: piped, isUntrusted: untrusted)
     }
 
     private static let wrappers: Set<String> = [
         "command", "builtin", "exec", "nohup", "time", "env", "nice", "caffeinate", "xargs", "noglob"
     ]
+    private static let xargsValueFlags = ["-I", "-J", "-L", "-n", "-P", "-R", "-S", "-E", "-s"]
+    private static let shellKeywords: Set<String> = [
+        "if", "then", "elif", "else", "fi", "while", "until", "do", "done", "{", "}", "!"
+    ]
+    private static let trustedFolders: Set<String> = [
+        "/bin", "/sbin", "/usr/bin", "/usr/sbin", "/usr/local/bin", "/opt/homebrew/bin"
+    ]
 
     // MARK: - Rules
 
-    private static func assess(segment words: [String]) -> Verdict {
-        guard let (name, arguments) = program(of: words) else { return .safe }
-        let joined = arguments.joined(separator: " ")
-        switch name {
+    private static func assess(
+        segment words: [AgentCommandParser.Word], opensScript: Bool
+    ) -> Verdict {
+        guard let program = program(of: words) else { return .safe }
+        let verdict = assess(program, opensScript: opensScript)
+        return program.isUntrusted && verdict == .safe ? .needsApproval : verdict
+    }
+
+    private static func assess(_ program: Program, opensScript: Bool) -> Verdict {
+        let arguments = program.arguments.map(\.lowered)
+        switch program.name {
         case "sudo", "su", "doas", "shutdown", "reboot", "halt", "poweroff", "csrutil", "nvram",
             "fdesetup", "bless", "systemsetup", "mkfs", "newfs_apfs", "newfs_hfs", "srm":
-            return .blocked(power.contains(name) ? powerReason : systemReason)
+            return .blocked(power.contains(program.name) ? powerReason : systemReason)
         case "pmset":
             return arguments.first == "-g" ? .safe : .blocked(powerReason)
         case "launchctl":
             if ["reboot", "halt"].contains(arguments.first ?? "") { return .blocked(powerReason) }
             return .needsApproval
         case "diskutil":
-            let erases = ["erase", "zero", "random", "secureerase", "partition", "reformat", "delete"]
-            if arguments.contains(where: { argument in erases.contains { argument.contains($0) } }) {
-                return .blocked(systemReason)
-            }
-            return .needsApproval
+            return assessDiskutil(arguments)
         case "dd":
-            return joined.contains("of=/dev") ? .blocked(systemReason) : .needsApproval
+            return arguments.contains { $0.hasPrefix("of=/dev") } ? .blocked(systemReason) : .needsApproval
         case "killall", "pkill":
             if arguments.contains(where: { ["loginwindow", "windowserver"].contains($0) }) {
                 return .blocked(powerReason)
@@ -103,9 +131,6 @@ enum AgentCommandPolicy {
             return .destructive(deleteReason)
         case "mv", "chmod", "chown", "chflags", "ditto", "rsync", "tccutil":
             return .destructive(changeReason)
-        case "find":
-            return arguments.contains(where: { ["-delete", "-exec", "-execdir", "-ok"].contains($0) })
-                ? .destructive(deleteReason) : .safe
         case "git":
             let rewrites = ["clean", "reset", "rm", "checkout", "restore", "push"]
             return rewrites.contains(arguments.first ?? "") ? .destructive(changeReason) : .needsApproval
@@ -113,12 +138,88 @@ enum AgentCommandPolicy {
             if arguments.first == "read" { return .safe }
             return arguments.first == "delete" ? .destructive(changeReason) : .needsApproval
         case "osascript":
-            return .needsApproval
+            return program.takesPipedArguments
+                ? .needsApproval : AgentScriptPolicy.assess(program.arguments, changes: changeReason)
         case "open":
-            return opensSafely(arguments) ? .safe : .needsApproval
+            return opensScript || opensIndirectly(arguments) ? .needsApproval : .safe
+        case "for":
+            return .safe
         default:
-            return readOnly.contains(name) ? .safe : .needsApproval
+            if readOnly.contains(program.name) { return .safe }
+            return assessFilter(program)
         }
+    }
+
+    private static func assessDiskutil(_ arguments: [String]) -> Verdict {
+        let erases = ["erase", "zero", "random", "secureerase", "partition", "reformat", "delete"]
+        if arguments.contains(where: { argument in erases.contains { argument.contains($0) } }) {
+            return .blocked(systemReason)
+        }
+        if ["list", "info"].contains(arguments.first ?? "") { return .safe }
+        let containers = ["apfs", "cs", "corestorage", "appleraid"]
+        let lists = containers.contains(arguments.first ?? "") && arguments.dropFirst().first == "list"
+        return lists ? .safe : .needsApproval
+    }
+
+    /// Readers that a flag or a script can turn into something that writes or runs a program.
+    private static func assessFilter(_ program: Program) -> Verdict {
+        let words = program.arguments
+        let flags = words.map(\.text).filter { $0.hasPrefix("-") }
+        let lowered = words.map(\.lowered)
+        let verdict: Verdict
+        switch program.name {
+        case "find":
+            let acts = [
+                "-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprint0", "-fprintf", "-fls"
+            ]
+            verdict = lowered.contains(where: acts.contains) ? .destructive(deleteReason) : .safe
+        case "fd":
+            verdict =
+                flags.contains { $0.hasPrefix("--exec") || shortFlag($0, holds: "xX") }
+                ? .destructive(changeReason) : .safe
+        case "rg":
+            verdict =
+                flags.contains { $0.hasPrefix("--pre") || $0.hasPrefix("--hostname-bin") }
+                ? .needsApproval : .safe
+        case "sort":
+            if flags.contains(where: { $0.hasPrefix("--compress") }) { return .needsApproval }
+            verdict =
+                flags.contains { $0.hasPrefix("--o") || shortFlag($0, holds: "o") }
+                ? .destructive(changeReason) : .safe
+        case "say":
+            verdict =
+                flags.contains { $0.hasPrefix("--o") || $0.hasPrefix("-o") }
+                ? .destructive(changeReason) : .safe
+        case "uniq":
+            // Its second file is the output; a flag's own value counts as one here, which only asks.
+            verdict = words.count - flags.count > 1 ? .destructive(changeReason) : .safe
+        case "sed":
+            verdict = AgentScriptPolicy.assessSed(words, changes: changeReason)
+        case "awk", "gawk", "mawk":
+            verdict = AgentScriptPolicy.assessAwk(words, changes: changeReason)
+        case "sysctl":
+            verdict =
+                lowered.contains { $0.contains("=") || $0.hasPrefix("-w") || $0 == "-f" }
+                ? .needsApproval : .safe
+        case "plutil":
+            verdict = ["-p", "-lint"].contains(lowered.first ?? "") ? .safe : .needsApproval
+        case "tmutil":
+            let reads = ["latestbackup", "status", "destinationinfo"]
+            let verb = lowered.first ?? ""
+            verdict = verb.hasPrefix("list") || reads.contains(verb) ? .safe : .needsApproval
+        case "lsappinfo":
+            verdict = ["list", "info", "front", "find"].contains(lowered.first ?? "") ? .safe : .needsApproval
+        default:
+            return .needsApproval
+        }
+        // A flag hidden in a variable or arriving down a pipe could be any of the above.
+        let hidden = program.takesPipedArguments || words.contains(where: \.expands)
+        return hidden && verdict == .safe ? .needsApproval : verdict
+    }
+
+    /// Whether a short-flag cluster such as `-uo` holds one of `letters`.
+    private static func shortFlag(_ flag: String, holds letters: String) -> Bool {
+        !flag.hasPrefix("--") && flag.dropFirst().contains(where: letters.contains)
     }
 
     /// AppleScript and System Events reach power and session controls without any shell program.
@@ -138,28 +239,36 @@ enum AgentCommandPolicy {
             "/", "/*", "~", "~/", "~/*", "$home", "$home/", "$home/*", "${home}", "/users", "/system",
             "/applications", "/library", "."
         ]
-        return arguments.contains { roots.contains($0) }
-    }
-
-    /// `>` and `>>` write a file; the standard streams and `/dev/null` are not files to lose.
-    private static func writesFile(_ command: String) -> Bool {
-        var stripped = command
-        for harmless in ["2>&1", "1>&2", ">&2", ">/dev/null", "> /dev/null", ">>/dev/null", ">> /dev/null"] {
-            stripped = stripped.replacingOccurrences(of: harmless, with: "")
+        return arguments.contains { argument in
+            roots.contains(argument)
+                || argument.range(of: #"^/users/[^/]+/?\*?$"#, options: .regularExpression) != nil
         }
-        return stripped.contains(">")
     }
 
-    /// A URL, an app or a document opens; a script or an installer handed to `open` runs.
-    private static func opensSafely(_ arguments: [String]) -> Bool {
-        let runs = [".command", ".sh", ".tool", ".pkg", ".mpkg", ".terminal", ".workflow", ".scpt"]
-        return !arguments.contains { argument in runs.contains { argument.hasSuffix($0) } }
+    /// A URL, an app or a document opens; a script, an installer or a profile handed to `open` runs.
+    private static func runsWhenOpened(_ word: String) -> Bool {
+        let suffixes = [
+            ".command", ".sh", ".zsh", ".bash", ".tool", ".pkg", ".mpkg", ".terminal", ".workflow",
+            ".action", ".scpt", ".jar", ".mobileconfig", ".prefpane"
+        ]
+        return suffixes.contains(where: word.hasSuffix) || word.hasPrefix("shortcuts:")
+            || (word.hasPrefix("tinycast") && word.contains("://"))
+    }
+
+    /// Terminal runs what it is handed, and `--args` reaches switches the reader never sees.
+    private static func opensIndirectly(_ arguments: [String]) -> Bool {
+        if arguments.contains(where: { $0 == "--args" || $0 == "--env" }) { return true }
+        let terminals = ["terminal", "terminal.app", "iterm", "iterm.app", "com.apple.terminal"]
+        return arguments.contains(where: terminals.contains) && arguments.count > 2
     }
 
     private static let readOnly: Set<String> = [
-        "ls", "pwd", "date", "cal", "whoami", "id", "uname", "sw_vers", "uptime", "df", "du", "which",
-        "whereis", "type", "echo", "printf", "mdfind", "mdls", "ps", "system_profiler", "say", "sleep",
-        "wc", "true", "hostname", "stat", "file", "vm_stat", "top", "pgrep", "lsappinfo"
+        "ls", "pwd", "cd", "date", "cal", "whoami", "id", "uname", "sw_vers", "uptime", "df", "du",
+        "which", "whereis", "type", "echo", "printf", "mdfind", "mdls", "ps", "system_profiler",
+        "sleep", "wc", "true", "false", "test", "[", "hostname", "stat", "file", "vm_stat", "top",
+        "pgrep", "ioreg", "lsof", "cat", "head", "tail", "grep", "egrep", "fgrep", "cut", "tr",
+        "column", "jq", "basename", "dirname", "realpath", "readlink", "diff", "cmp", "comm", "nl",
+        "rev", "seq", "md5", "shasum"
     ]
 
     private static let power: Set<String> = ["shutdown", "reboot", "halt", "poweroff"]

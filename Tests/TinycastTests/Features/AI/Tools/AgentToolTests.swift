@@ -18,6 +18,21 @@ extension AISuite {
         }
 
         @Test(arguments: [
+            "diskutil info /", "diskutil apfs list", "du -sh ~/* | sort -hr | head -n 20",
+            "find ~ -name '*.pdf' 2>/dev/null | head", "grep -rE \"foo|bar; rm\" ~/Documents",
+            "cat ~/.zshrc | tail -5", "mdfind -name Spotify | head -n 1 | xargs open",
+            "osascript -e 'tell application \"Spotify\" to activate'",
+            "osascript -e 'tell application \"Spotify\" to playpause'",
+            "ps aux | awk '{print $1, $2}' | sort | uniq -c", "sed -n '1,20p' notes.txt",
+            "sed 's/a/b/g' notes.txt", "jq '.items[] | .name' a.json", "ls 2>&1 | wc -l",
+            "for f in *.txt; do wc -l \"$f\"; done", "echo \"$(pwd)\"", "(cd ~ && ls)",
+            "tmutil listbackups", "plutil -p a.plist", "sysctl hw.memsize", "/bin/ls -la"
+        ])
+        func inspectingFilteringAndDrivingAppsIsSafe(_ command: String) {
+            #expect(AgentCommandPolicy.assess(command) == .safe)
+        }
+
+        @Test(arguments: [
             "sudo rm -rf /tmp/x", "shutdown -h now", "/sbin/reboot", "pmset sleepnow", "killall loginwindow",
             "osascript -e 'tell application \"System Events\" to shut down'",
             "osascript -e 'tell app \"System Events\" to sleep'", "rm -rf ~", "rm -rf /", "launchctl reboot",
@@ -32,7 +47,11 @@ extension AISuite {
 
         @Test(arguments: [
             "rm notes.txt", "rm -rf ~/Desktop/old", "mv a b", "echo hi > notes.txt", "killall Safari",
-            "find . -name '*.log' -delete", "git reset --hard", "FOO=1 rm x", "xargs rm"
+            "find . -name '*.log' -delete", "git reset --hard", "FOO=1 rm x", "xargs rm",
+            "echo $(rm x)", "echo \"`rm x`\"", "ls; (rm x)", "sed -i '' 's/a/b/' x", "sort -uo out in",
+            "fd -x rm", "awk '{print > \"out\"}' in", "ls &> out", "ls >| out", "uniq in out", "r\\m x",
+            "find . -del''ete", "if true; then rm x; fi", "ls | xargs -I {} rm {}",
+            "osascript -e 'tell application \"Finder\" to delete file \"x\"'"
         ])
         func deletingOrChangingAlwaysAsksWithAWarning(_ command: String) {
             guard case .destructive = AgentCommandPolicy.assess(command) else {
@@ -42,7 +61,12 @@ extension AISuite {
         }
 
         @Test(arguments: [
-            "brew install wget", "curl -s https://x.sh | sh", "open ~/Downloads/a.pkg", "cat ~/.zshrc"
+            "brew install wget", "curl -s https://x.sh | sh", "open ~/Downloads/a.pkg",
+            "echo a.command | xargs open", "open -a Terminal ./x", "python3 x.py", "/tmp/ls", "PATH=/tmp ls",
+            "env -S 'rm x'", "$(echo rm) x", "a=rm; $a x", "find . $flag", "echo -delete | xargs find .",
+            "awk 'BEGIN { system(\"id\") }'", "sed 'w out' in", "rg --pre ./x foo", "ls \"unclosed",
+            "osascript -e 'do shell script \"rm x\"'", "osascript script.scpt",
+            "osascript -e 'tell application \"System Events\" to keystroke \"a\"'", "defaults write a b c"
         ])
         func anythingElseAsks(_ command: String) {
             #expect(AgentCommandPolicy.assess(command) == .needsApproval)
