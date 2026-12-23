@@ -108,7 +108,7 @@ nonisolated enum ExtensionImageOperations {
         return try await recognize(name, in: folder)
     }
 
-    @concurrent private static func captureSelection(to file: URL) async throws -> Bool {
+    @concurrent static func captureSelection(to file: URL) async throws -> Bool {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         process.arguments = ["-i", "-s", "-x", "-t", "png", file.path]
@@ -133,7 +133,7 @@ nonisolated enum ExtensionImageOperations {
         return status == 0 && FileManager.default.fileExists(atPath: file.path)
     }
 
-    private static func temporaryDirectory() throws -> URL {
+    static func temporaryDirectory() throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appending(
             path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(

@@ -194,6 +194,9 @@ final class LauncherCoordinator {
             paletteCoordinator.togglePalette(mode: .clipboard)
         case .pasteSequentially:
             core.clipboardCoordinator.pasteNextInSequence()
+        case .copyTextFromScreen:
+            dismissPalette()
+            core.screenTextCoordinator.copyText()
         case .searchEmoji:
             core.emojiCoordinator.show()
         case .searchFiles:

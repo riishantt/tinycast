@@ -11,6 +11,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case calculatorHistory = "command:calculator-history"
     case clipboardHistory = "command:clipboard-history"
     case pasteSequentially = "command:paste-sequentially"
+    case copyTextFromScreen = "command:copy-text-from-screen"
     case searchEmoji = "command:search-emoji"
     case searchFiles = "command:search-files"
     case searchMenuItems = "command:search-menu-items"
@@ -92,6 +93,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .calculatorHistory: return "Calculator History"
         case .clipboardHistory: return "Clipboard History"
         case .pasteSequentially: return "Paste Sequentially"
+        case .copyTextFromScreen: return "Copy Text from Screen"
         case .searchEmoji: return "Search Emoji & Symbols"
         case .searchFiles: return "Search Files"
         case .searchMenuItems: return "Search Menu Bar Items"
@@ -149,6 +151,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .calculatorHistory: return "plus.forwardslash.minus"
         case .clipboardHistory: return "list.clipboard.fill"
         case .pasteSequentially: return "arrow.right.doc.on.clipboard"
+        case .copyTextFromScreen: return "text.viewfinder"
         case .searchEmoji: return "face.smiling.inverse"
         case .searchFiles: return "doc.text.magnifyingglass"
         case .searchMenuItems: return "menubar.rectangle"
@@ -196,7 +199,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         switch self {
         case .manageWidgets: return SettingsTab.widgets.tint
         case .quickAI, .aiChat: return .purple
-        case .fixGrammar, .rewrite, .translate, .summarize, .clipboardHistory, .pasteSequentially:
+        case .fixGrammar, .rewrite, .translate, .summarize, .clipboardHistory, .pasteSequentially,
+            .copyTextFromScreen:
             return .indigo
         case .calculatorHistory, .checkForUpdates: return .green
         case .searchEmoji: return .orange

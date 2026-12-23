@@ -182,6 +182,15 @@ enum Permissions {
     }
 
     @MainActor
+    static func openScreenRecordingSettings() {
+        guard
+            let url = URL(
+                string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+        else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    @MainActor
     static func openMicrophoneSettings() {
         guard
             let url = URL(

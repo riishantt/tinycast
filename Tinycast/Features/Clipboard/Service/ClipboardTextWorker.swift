@@ -20,7 +20,8 @@ nonisolated enum ClipboardTextWorker {
     }
 
     static func extract(
-        at url: URL, isPDF: Bool, executable: URL, timeout: Duration = .seconds(60)
+        at url: URL, isPDF: Bool, executable: URL, timeout: Duration = .seconds(60),
+        quality: QualityOfService = .background
     ) async throws -> String {
         try Task.checkCancellation()
         let process = Process()
@@ -30,7 +31,7 @@ nonisolated enum ClipboardTextWorker {
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
-        process.qualityOfService = .background
+        process.qualityOfService = quality
         guard let exit = try? process.runObservingExit() else { throw Failure.recognition }
         // Cancellation can land between the check above and the launch, which nothing else catches.
         if Task.isCancelled { terminate(process) }
@@ -40,7 +41,7 @@ nonisolated enum ClipboardTextWorker {
         }
         let result = await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                queue.async {
+                queue.async(qos: quality == .background ? .background : .userInitiated) {
                     continuation.resume(returning: collect(from: process, awaiting: exit, reading: output))
                 }
             }
