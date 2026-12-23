@@ -17,6 +17,8 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case eventEditor
     case customCommandEditor
     case customCommands
+    /// `!` typed into an empty launcher: the field holds a shell line instead of a search.
+    case shell
     /// One meeting's read-only page, pushed from that meeting's own actions.
     case meetingDetails
     case flightDetails
@@ -35,7 +37,8 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     var numbersRows: Bool {
         switch self {
         case .launcher, .clipboard, .emoji, .aiHistory, .calculatorHistory, .fileSearch, .menuSearch,
-            .switchWindows, .rooms, .schedule, .customCommands, .quicklinks, .snippets:
+            .switchWindows, .rooms, .schedule, .customCommands, .shell, .quicklinks,
+            .snippets:
             true
         case .ai, .roomWindows, .eventEditor, .customCommandEditor, .meetingDetails, .flightDetails,
             .uninstall, .quicklinkEditor, .snippetEditor, .dictionary, .extensionCommand:
@@ -64,6 +67,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .schedule: return "calendar"
         case .eventEditor: return "calendar.badge.plus"
         case .customCommandEditor, .customCommands: return CustomCommand.sfSymbol
+        case .shell: return CommandID.runShellCommand.sfSymbol
         case .meetingDetails: return "calendar"
         case .flightDetails: return LauncherWidget.flightTracker.symbol
         case .uninstall: return "trash"
@@ -91,6 +95,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .eventEditor: return String(localized: "Event editor")
         case .customCommandEditor: return String(localized: "Command editor")
         case .customCommands: return String(localized: "Search custom commands…")
+        case .shell: return String(localized: "Run a shell command…")
         case .meetingDetails: return String(localized: "Meeting details")
         case .flightDetails: return LauncherWidget.flightTracker.title
         case .uninstall: return String(localized: "Filter files and folders by name…")

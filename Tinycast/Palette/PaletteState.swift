@@ -188,6 +188,18 @@ final class PaletteState {
         return true
     }
 
+    /// `!` leading an empty launcher's query opens shell mode; what follows it is the command.
+    /// Going back lands on the empty launcher the `!` was typed into.
+    func enterShellMode(from oldQuery: String) -> Bool {
+        guard mode == .launcher, oldQuery.isEmpty, query.hasPrefix("!") else { return false }
+        let command = String(query.dropFirst())
+        query = ""
+        launchingEntryID = nil
+        push(mode: .shell)
+        if !command.isEmpty { rewriteQuery(command) }
+        return true
+    }
+
     /// Tab's step deeper into the ring: the screen crossed from is the step back, query and all.
     func pushCarryingQuery(mode: PaletteMode) {
         backStack.append(PaletteFrame(mode: self.mode, query: query, selection: selection))

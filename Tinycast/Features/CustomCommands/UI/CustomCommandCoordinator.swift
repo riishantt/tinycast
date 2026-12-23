@@ -8,11 +8,19 @@ protocol CustomCommandHandling: AnyObject {
     func deleteCustomCommand(id: UUID) async
 }
 
+@MainActor
+protocol ShellCommandRunning: AnyObject {
+    var recentShellCommands: [String] { get }
+    func runShellCommand(_ text: String)
+}
+
 /// Owns custom commands: the library, the one run funnel with its gates, and a deletion's cleanup.
 @MainActor
 @Observable
-final class CustomCommandCoordinator: CustomCommandHandling {
+final class CustomCommandCoordinator: CustomCommandHandling, ShellCommandRunning {
     private(set) var editor: CustomCommandEditorSession?
+    /// Newest first, for this session only: a typed line can hold a password.
+    private(set) var recentShellCommands: [String] = []
     private let store: CustomCommandStore
     private let settings: AppSettings
     private let appIndex: AppIndex
@@ -289,6 +297,7 @@ final class CustomCommandCoordinator: CustomCommandHandling {
             name: CommandID.runShellCommand.name, command: text, loadsShellEnvironment: true,
             showsOutput: true)
         lastShellCommand = (command.id, text)
+        recentShellCommands = ShellHistory.adding(text, to: recentShellCommands)
         Task { await streamOutput(of: command, arguments: []) }
     }
 

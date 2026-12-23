@@ -117,6 +117,8 @@ struct RootPaletteView: View {
             return CustomCommandListScreen(
                 store: core.customCommands, coordinator: core.customCommandCoordinator,
                 vm: vm, metrics: metrics, openActions: openActions)
+        case .shell:
+            return ShellScreen(runner: core.customCommandCoordinator, vm: vm)
         case .meetingDetails:
             return MeetingDetailsScreen(store: calendarStore, core: core)
         case .flightDetails:
@@ -464,8 +466,9 @@ struct RootPaletteView: View {
             }
             // A preserved screen re-summons as it was left, so a menu must end with the palette.
             .modifier(PaletteHideObserver { if menuOpen { closeMenus() } })
-            .onChange(of: vm.query) {
+            .onChange(of: vm.query) { old, _ in
                 resetCompactSelection()
+                if vm.enterShellMode(from: old) { return }
                 if vm.collapseQueryLineBreaks() { return }
                 land(restoringSelection: true)
                 if vm.mode == .fileSearch { fileSearch.search(vm.query, filter: vm.fileSearchFilter) }

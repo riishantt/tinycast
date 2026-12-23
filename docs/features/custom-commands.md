@@ -81,6 +81,15 @@ Argument rows keep their identities when one is removed, and Tab skips Add at th
 "Command saved" for an edit. Escape discards the draft and restores the previous search and selection. Opening or saving is gated by the feature switch, just like running a command.
 If the item is deleted from Settings during editing, Save reports that failure and keeps the draft.
 
+## Shell mode
+
+Typing `!` into an empty launcher opens `PaletteMode.shell` with the mark removed
+(`PaletteState.enterShellMode`); a pasted `!ls` keeps `ls`. ↵ runs the typed line through
+`CustomCommandCoordinator.runShellCommand`, the same path as the Run Shell Command fallback, so it
+sources the shell config and streams into the output window. Escape or Backspace on an empty field
+returns to the launcher. `ShellHistory` lists recent lines, filtered as you type, for ↵ or ⌘1…⌘0 to
+run again. They stay in memory for the session only, because a typed line can hold a password.
+
 ## Execution contract
 
 `ShellCommandRunner` executes asynchronously with:
