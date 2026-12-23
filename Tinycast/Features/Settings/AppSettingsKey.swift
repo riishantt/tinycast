@@ -66,6 +66,7 @@ enum AppSettingsKey: String, CaseIterable {
     case windowGap = "windowManagementGap"
     case windowCycle = "windowManagementCycleMode"
     case windowWrapsDisplays = "windowManagementWrapDisplays"
+    case spaceSwitchSpeed = "windowManagementSpaceSwitchSpeed"
     case instantTrackpadSwipes = "windowManagementInstantTrackpadSwipes"
     case windowKeepsProportions = "windowManagementKeepProportions"
     case windowLayoutsShowInLauncher = "windowLayoutsShowInLauncher"

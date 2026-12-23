@@ -48,16 +48,33 @@ enum SpaceGesture {
 
     // MARK: - Fields
 
+    /// One event of a gesture. The default is the instant fling: no visible travel, all momentum.
+    struct Motion: Equatable, Sendable {
+        /// Share of a Space covered, or nil for the smallest value the Dock still notices.
+        var progress: Double?
+        var velocity = SpaceGesture.velocity
+    }
+
+    /// A slide is steered by position alone: with no momentum at the end it cannot overshoot.
+    static func slide(_ speed: SpaceSwitchSpeed) -> [(phase: Phase, motion: Motion)] {
+        let changes = speed.slide.map { (Phase.changed, Motion(progress: $0, velocity: 0)) }
+        guard !changes.isEmpty else { return Phase.allCases.map { ($0, Motion()) } }
+        return [(.began, Motion(velocity: 0))] + changes + [(.ended, Motion(progress: 1, velocity: 0))]
+    }
+
     /// The gesture fields for one phase. `augmented` selects the macOS 27 encoding.
     static func fields(
-        phase: Phase, direction: SpaceDirection, augmented: Bool, timestamp: UInt64
+        phase: Phase, direction: SpaceDirection, augmented: Bool, timestamp: UInt64,
+        motion: Motion = Motion()
     ) -> [Field] {
         let sign = direction == .next ? 1.0 : -1.0
+        let velocity = motion.velocity
         var fields = [
             Field(raw: eventTypeField, value: .integer(dockControlEventType)),
             Field(raw: hidTypeField, value: .integer(dockSwipeHIDType)),
             Field(raw: phaseField, value: .integer(phase.rawValue)),
-            Field(raw: progressField, value: .double(sign * progressMagnitude(augmented))),
+            Field(
+                raw: progressField, value: .double(sign * (motion.progress ?? progressMagnitude(augmented)))),
             Field(raw: motionField, value: .integer(horizontalMotion))
         ]
 
@@ -92,15 +109,18 @@ enum SpaceGesture {
     }
 
     /// The IOHID queue element macOS 27 validates the gesture against, for `payloadField`.
-    static func payload(phase: Phase, direction: SpaceDirection, timestamp: UInt64) -> Data {
+    static func payload(
+        phase: Phase, direction: SpaceDirection, timestamp: UInt64, motion: Motion = Motion()
+    ) -> Data {
         let sign = direction == .next ? 1.0 : -1.0
         let carriesVelocity = phase == .ended
 
         var payload = queueHeader(
             timestamp: timestamp, eventCount: carriesVelocity ? 2 : 1)
-        payload.append(fluidRecord(phase: phase, progress: sign * progressMagnitude(true)))
+        payload.append(
+            fluidRecord(phase: phase, progress: sign * (motion.progress ?? progressMagnitude(true))))
         guard carriesVelocity else { return payload }
-        payload.append(velocityRecord(x: sign * velocity))
+        payload.append(velocityRecord(x: sign * motion.velocity))
         return payload
     }
 

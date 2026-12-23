@@ -625,6 +625,9 @@ final class AppSettings {
     }
 
     /// The trackpad's Space swipe is caught and replayed without the slide.
+    var spaceSwitchSpeed: SpaceSwitchSpeed {
+        didSet { defaults.set(spaceSwitchSpeed.rawValue, forKey: Key.spaceSwitchSpeed.rawValue) }
+    }
     var instantTrackpadSwipes: Bool {
         didSet { defaults.set(instantTrackpadSwipes, forKey: Key.instantTrackpadSwipes.rawValue) }
     }
@@ -799,6 +802,7 @@ final class AppSettings {
         case .windowGap: adopt(\.windowGap, from: stored)
         case .windowCycle: adopt(\.windowCycle, from: stored)
         case .windowWrapsDisplays: adopt(\.windowWrapsDisplays, from: stored)
+        case .spaceSwitchSpeed: adopt(\.spaceSwitchSpeed, from: stored)
         case .instantTrackpadSwipes: adopt(\.instantTrackpadSwipes, from: stored)
         case .windowKeepsProportions: adopt(\.windowKeepsProportions, from: stored)
         case .windowLayoutsShowInLauncher: adopt(\.windowLayoutsShowInLauncher, from: stored)
@@ -1096,6 +1100,9 @@ final class AppSettings {
         windowWrapsDisplays =
             defaults.object(forKey: Key.windowWrapsDisplays.rawValue) == nil
             || defaults.bool(forKey: Key.windowWrapsDisplays.rawValue)
+        spaceSwitchSpeed =
+            defaults.string(forKey: Key.spaceSwitchSpeed.rawValue).flatMap(SpaceSwitchSpeed.init)
+            ?? .instant
         instantTrackpadSwipes =
             defaults.object(forKey: Key.instantTrackpadSwipes.rawValue) as? Bool ?? true
         windowKeepsProportions =

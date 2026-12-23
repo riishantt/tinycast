@@ -21,11 +21,15 @@ final class SwipeOverrideTap {
 
     var onSwipe: ((SpaceDirection) -> Void)?
 
+    /// A replayed slide outlasts the first movement, and the real end would cut it short, so it waits.
+    var firesAtEnd = false
+
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
     /// A swipe this tap swallowed at its start, whose remaining phases it must swallow too.
     private var tracking = false
     private var fired = false
+    private var lastProgress = 0.0
 
     var isRunning: Bool { tap != nil }
 
@@ -82,13 +86,17 @@ final class SwipeOverrideTap {
             guard !SpaceReader.isAppExposeShowing() else { return true }
             tracking = true
             fired = false
+            lastProgress = 0
             return false
         case 2:
             guard tracking else { return true }
-            fire(event.getDoubleValueField(Field.progress))
+            let progress = event.getDoubleValueField(Field.progress)
+            if progress != 0 { lastProgress = progress }
+            if !firesAtEnd { fire(progress) }
             return false
         case 4:
             guard tracking else { return true }
+            if firesAtEnd { fire(lastProgress) }
             fire(event.getDoubleValueField(Field.velocityX))
             tracking = false
             fired = false

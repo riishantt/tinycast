@@ -888,7 +888,12 @@ final class AppCore {
 
     /// An active tap needs Accessibility, so without it the system keeps its own swipe.
     private func applySwipeOverride() {
-        let wanted = settings.windowManagementEnabled && settings.instantTrackpadSwipes
+        let speed = settings.spaceSwitchSpeed
+        spaceSwitcher.speed = speed
+        swipeOverride.firesAtEnd = speed != .instant
+        let wanted =
+            settings.windowManagementEnabled && settings.instantTrackpadSwipes
+            && speed.overridesTrackpad
         if wanted, Permissions.isAccessibilityTrusted() {
             swipeOverride.onSwipe = { [weak self] in self?.spaceSwitcher.performSwipe($0) }
             swipeOverride.start()
@@ -931,6 +936,7 @@ final class AppCore {
             {
                 _ = $0.windowManagementEnabled
                 _ = $0.instantTrackpadSwipes
+                _ = $0.spaceSwitchSpeed
             }, reproject: { $0.applySwipeOverride() })
         track({ _ = $0.dictationEnabled }, reproject: { $0.applyDictationCommands() })
         track(

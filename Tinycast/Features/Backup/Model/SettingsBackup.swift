@@ -78,6 +78,7 @@ struct SettingsBackup: Codable {
         var windowGap: Int?
         var windowCycle: String?
         var windowWrapsDisplays: Bool?
+        var spaceSwitchSpeed: String?
         var instantTrackpadSwipes: Bool?
         var windowKeepsProportions: Bool?
         var windowLayoutsShowInLauncher: Bool?

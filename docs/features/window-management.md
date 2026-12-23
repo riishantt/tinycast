@@ -386,6 +386,18 @@ synthetic swipes reach the tap as if from the trackpad there, so each posted eve
 let through. App Exposé's Dock overlay passes swipes through untouched. The tap needs Accessibility
 and is only created once it is granted; it never prompts at launch.
 
+### Switching speed
+
+`AppSettings.spaceSwitchSpeed` (`.instant` by default) applies to every Space command and, while the
+trackpad override is on, to swipes. **Instant** posts the bare fling above. **Fast** (about 0.14 s) and
+**Normal** (about 0.45 s) are slides: `SpaceGesture.slide` posts changed phases whose progress eases
+from 0 to exactly 1 and ends with no velocity, so momentum can't carry them past the next Space.
+Normal leaves trackpad swipes to macOS. A replayed swipe waits for the fingers to lift, since the
+real ended phase would otherwise cut the slide short.
+
+After a slide `SpaceSwitcher.settle` reads the live Space until it matches, for up to 1.2 seconds.
+If it still doesn't, instant steps finish the move, at most twice. Instant has no such check.
+
 The serialized `CGEvent` format is a big-endian tagged record list behind a version word, which
 `SpaceSwitcher` checks is `2` before splicing; a bumped version makes the command a quiet no-op rather
 than posting a corrupt event. The payload itself is packed little-endian with 16.16 fixed-point
@@ -437,7 +449,8 @@ and every shortcut stays editable afterwards.
   window commands, inside the same section. Custom sizes and their bindings ride in a backup's
   Window Management category, with layouts and rooms.
 - **Settings**: `windowManagementEnabled` (off), `windowManagementShowInLauncher` (on), `windowGap`
-  (0), `windowCycle` (`.off`), `windowWrapsDisplays` (on) and `windowKeepsProportions` (on). All six
+  (0), `windowCycle` (`.off`), `windowWrapsDisplays` (on), `windowKeepsProportions` (on) and
+  `spaceSwitchSpeed` (`.instant`). All seven
   ride in settings backups: unlike `snippetsEnabled` they grant no permission class of their own.
 - **Per-command visibility** reuses `VisibilityStore` as-is; clearing a recorded shortcut is how a
   hotkey is disabled, so there is no separate per-command enabled flag. Each command and custom-size

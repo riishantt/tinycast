@@ -8,7 +8,9 @@ struct SpaceLayout: Equatable, Sendable {
     let count: Int
 
     /// The display named by `display`, else the first; nil when its current Space isn't listed.
-    static func parse(_ displays: [[String: Any]], display: String?, activeSpace: UInt64?)
+    static func parse(
+        _ displays: [[String: Any]], display: String?, activeSpace: UInt64?
+    )
         -> SpaceLayout?
     {
         let chosen =
@@ -31,6 +33,12 @@ struct SpaceLayout: Equatable, Sendable {
     /// Past either end the Dock on macOS 27 can wedge on a black screen, so the ends are walls.
     func canMove(_ direction: SpaceDirection) -> Bool {
         direction == .next ? index + 1 < count : index > 0
+    }
+
+    /// The moves from here to another Space on the same display; empty when already there.
+    func steps(to other: Int) -> [SpaceDirection] {
+        let target = min(max(other, 0), count - 1)
+        return Array(repeating: target > index ? .next : .previous, count: abs(target - index))
     }
 
     /// The Space a move lands on, clamped to the ends.

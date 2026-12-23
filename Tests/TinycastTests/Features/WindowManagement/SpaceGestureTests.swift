@@ -64,6 +64,51 @@ extension WindowManagementSuite {
             #expect(SpaceDirection.previous.reversed == .next)
         }
 
+        // MARK: Speed
+
+        @Test func instantIsTheBareFling() {
+            let slide = SpaceGesture.slide(.instant)
+            #expect(slide.map(\.phase) == SpaceGesture.Phase.allCases)
+            #expect(slide.allSatisfy { $0.motion == SpaceGesture.Motion() })
+        }
+
+        @Test(arguments: [SpaceSwitchSpeed.fast, .normal])
+        func aSlideCoversExactlyOneSpaceWithoutMomentum(_ speed: SpaceSwitchSpeed) {
+            let slide = SpaceGesture.slide(speed)
+            #expect(slide.first?.phase == .began)
+            #expect(slide.last?.phase == .ended)
+            #expect(slide.last?.motion.progress == 1)
+            #expect(slide.allSatisfy { $0.motion.velocity == 0 })
+            let progress = slide.compactMap(\.motion.progress)
+            #expect(progress == progress.sorted(), "it never slides back")
+            #expect(progress.allSatisfy { $0 > 0 && $0 <= 1 })
+        }
+
+        @Test func aSlidesEndReachesTheEventAndItsPayload() {
+            let motion = SpaceGesture.Motion(progress: 1, velocity: 0)
+            let fields = SpaceGesture.fields(
+                phase: .ended, direction: .previous, augmented: true, timestamp: 1, motion: motion)
+            #expect(Self.double(fields, 124) == -1)
+            #expect(Self.double(fields, 129) == 0)
+            let payload = SpaceGesture.payload(
+                phase: .ended, direction: .previous, timestamp: 1, motion: motion)
+            #expect(Self.read(payload, at: 64, as: Int32.self) == -65_536)
+            #expect(Self.read(payload, at: 84, as: Int32.self) == 0)
+        }
+
+        @Test func fastIsShorterThanNormalAndOnlyNormalLeavesTheTrackpad() {
+            #expect(SpaceSwitchSpeed.fast.slide.count < SpaceSwitchSpeed.normal.slide.count)
+            #expect(SpaceSwitchSpeed.allCases.filter { !$0.overridesTrackpad } == [.normal])
+        }
+
+        @Test func correctionStepsLeadToTheTargetAndStopAtTheWalls() {
+            let layout = SpaceLayout(displayID: "A", index: 1, count: 4)
+            #expect(layout.steps(to: 3) == [.next, .next])
+            #expect(layout.steps(to: 0) == [.previous])
+            #expect(layout.steps(to: 1).isEmpty)
+            #expect(layout.steps(to: 9) == [.next, .next])
+        }
+
         // MARK: Fixed point
 
         /// The floor is what keeps a deliberately tiny progress from quantizing away to a no-op.

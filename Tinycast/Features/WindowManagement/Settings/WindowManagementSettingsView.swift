@@ -94,10 +94,20 @@ struct WindowManagementSettingsView: View {
                 Text("Moving past the last display returns to the first.")
             }
 
-            Toggle(isOn: $settings.instantTrackpadSwipes) {
-                SettingsRowTitle(.windowManagementOptions, "Instant trackpad swipes")
-                Text("Swiping between Spaces switches at once, without the slide.")
+            Picker(selection: $settings.spaceSwitchSpeed) {
+                ForEach(SpaceSwitchSpeed.allCases) { speed in
+                    Text(speed.title).tag(speed)
+                }
+            } label: {
+                SettingsRowTitle(.windowManagementOptions, "Space switching speed")
+                Text(settings.spaceSwitchSpeed.detail)
             }
+
+            Toggle(isOn: $settings.instantTrackpadSwipes) {
+                SettingsRowTitle(.windowManagementOptions, "Speed up trackpad swipes")
+                Text("Swiping between Spaces uses the speed above.")
+            }
+            .disabled(!settings.spaceSwitchSpeed.overridesTrackpad)
 
             Toggle(isOn: $settings.windowKeepsProportions) {
                 SettingsRowTitle(.windowManagementOptions, "Keep aspect ratio")

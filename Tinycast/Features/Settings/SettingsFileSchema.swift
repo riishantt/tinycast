@@ -133,6 +133,7 @@ enum SettingsFileSchema {
             }
         case .windowCycle: return bind(settings, \.windowCycle)
         case .windowWrapsDisplays: return bind(settings, \.windowWrapsDisplays)
+        case .spaceSwitchSpeed: return bind(settings, \.spaceSwitchSpeed)
         case .instantTrackpadSwipes: return bind(settings, \.instantTrackpadSwipes)
         case .windowKeepsProportions: return bind(settings, \.windowKeepsProportions)
         case .windowLayoutsShowInLauncher: return bind(settings, \.windowLayoutsShowInLauncher)
@@ -188,6 +189,7 @@ extension HyperKeyQuickPress: SettingsFileRawValue {}
 extension CalcNumberStyle: SettingsFileRawValue {}
 extension SearchSensitivity: SettingsFileRawValue {}
 extension WindowCycle: SettingsFileRawValue {}
+extension SpaceSwitchSpeed: SettingsFileRawValue {}
 extension ClipboardDefaultAction: SettingsFileRawValue {}
 extension SnippetDefaultAction: SettingsFileRawValue {}
 extension EmojiSkinTone: SettingsFileRawValue {}

@@ -61,6 +61,7 @@ extension SettingsBackup {
             windowGap: s.windowGap,
             windowCycle: s.windowCycle.rawValue,
             windowWrapsDisplays: s.windowWrapsDisplays,
+            spaceSwitchSpeed: s.spaceSwitchSpeed.rawValue,
             instantTrackpadSwipes: s.instantTrackpadSwipes,
             windowKeepsProportions: s.windowKeepsProportions,
             windowLayoutsShowInLauncher: s.windowLayoutsShowInLauncher,
@@ -413,6 +414,9 @@ extension SettingsBackup {
         if let flag = s.windowWrapsDisplays {
             settings.windowWrapsDisplays = flag
             count += 1
+        }
+        if let raw = s.spaceSwitchSpeed, let speed = SpaceSwitchSpeed(rawValue: raw) {
+            settings.spaceSwitchSpeed = speed
         }
         if let flag = s.instantTrackpadSwipes {
             settings.instantTrackpadSwipes = flag

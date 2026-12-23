@@ -507,7 +507,10 @@ enum SettingsSearchCatalog {
             .windowManagementOptions, "Gap between windows",
             keywords: ["padding", "spacing", "margin", "points"]),
         .init(
-            .windowManagementOptions, "Instant trackpad swipes",
+            .windowManagementOptions, "Space switching speed",
+            keywords: ["spaces", "desktop", "animation", "slide", "instant", "fast"]),
+        .init(
+            .windowManagementOptions, "Speed up trackpad swipes",
             keywords: ["spaces", "desktop", "animation", "gesture", "swipe", "instant"]),
         .init(
             .windowManagementOptions, "Wrap around displays",

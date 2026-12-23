@@ -96,6 +96,7 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case windowGap = "windowManagement.gap"
     case windowCycle = "windowManagement.cycle"
     case windowWrapsDisplays = "windowManagement.wrapDisplays"
+    case spaceSwitchSpeed = "windowManagement.spaceSwitchSpeed"
     case instantTrackpadSwipes = "windowManagement.instantTrackpadSwipes"
     case windowKeepsProportions = "windowManagement.keepProportions"
     case windowLayoutsShowInLauncher = "windowManagement.layoutsShowInLauncher"

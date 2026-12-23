@@ -19,7 +19,8 @@ enum SyncSettingScope {
         // A feature's switch is enabled per Mac, and a folder, scope or device names this Mac.
         case .language, .applicationsEnabled, .searchScopes, .systemSettingsEnabled,
             .systemActionsEnabled, .builtInCommandsEnabled, .customCommandsEnabled,
-            .quicklinksEnabled, .appleShortcutsEnabled, .aiEnabled, .dictationMicrophone, .fileSearchEnabled, .fileSearchScopes, .notesEnabled,
+            .quicklinksEnabled, .appleShortcutsEnabled, .aiEnabled, .dictationMicrophone, .fileSearchEnabled,
+            .fileSearchScopes, .notesEnabled,
             .notesFolder, .snippetsFolder, .navigationEnabled, .windowManagementEnabled,
             .clipboardEnabled, .emojiEnabled, .widgetFlight:
             nil
@@ -34,7 +35,8 @@ enum SyncSettingScope {
             .dictation
         case .customWindowSizes, .windowLayouts, .windowRooms: .windowLayouts
         case .launcherShortcut, .hyperKey, .hyperKeyIncludesShift, .hyperKeyQuickPress,
-            .hyperKeySecureInputCompatibility, .hotKeyPausedApps, .hotKeyAlwaysOn, .applications, .systemSettings, .systemActions,
+            .hyperKeySecureInputCompatibility, .hotKeyPausedApps, .hotKeyAlwaysOn, .applications,
+            .systemSettings, .systemActions,
             .builtInCommands, .quicklinkCommands, .aiCommands, .quickActionCommands,
             .dictationShortcut, .fileSearchCommands, .notesCommands, .snippetsCommands,
             .navigationCommands, .windowShortcuts, .windowAliases, .windowManagementCommands,
@@ -52,7 +54,7 @@ enum SyncSettingScope {
             .notesShowsFormattingBar, .notesShowsInMenuBar, .snippetsShowInLauncher,
             .snippetDefaultAction, .menuSearchShowsAppleMenu, .menuSearchDisabledApps,
             .windowManagementShowInLauncher, .windowGap, .windowCycle, .windowWrapsDisplays,
-            .instantTrackpadSwipes,
+            .spaceSwitchSpeed, .instantTrackpadSwipes,
             .windowKeepsProportions, .windowLayoutsShowInLauncher, .windowRoomsShowInLauncher,
             .clipboardRetention, .clipboardDefaultAction, .clipboardDisabledApps, .emojiSkinTone,
             .emojiGridColumns, .calendarShowInLauncher, .calendarLauncherLimit, .calendarSpan,

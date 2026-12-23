@@ -57,6 +57,7 @@ enum SettingsBackupCoverage {
         "windowGap": .windowGap,
         "windowCycle": .windowCycle,
         "windowWrapsDisplays": .windowWrapsDisplays,
+        "spaceSwitchSpeed": .spaceSwitchSpeed,
         "instantTrackpadSwipes": .instantTrackpadSwipes,
         "windowKeepsProportions": .windowKeepsProportions,
         "windowLayoutsShowInLauncher": .windowLayoutsShowInLauncher,
